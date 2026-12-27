@@ -1,11 +1,11 @@
 # Holdout discipline
 
-- Rules are designed on the development period only (2016-07 to 2022-12).
-- `tune.py` is the only parameter search and reads development data only.
-- Rules are committed before every holdout run. It has been run three times: at `e4c514b`, at
-  `c0766bc` after a review found a look-ahead bug, and at `8abe209` after a redesign on
-  development data. Every run is listed in the report. The result is reported whatever it is.
-  Do not change a rule because of a holdout number.
-- The web simulator (`/api/simulate`) runs on development data only, by design.
-- Every setting tried is logged in the report. A bug fix found after the holdout run is
+- Rules are designed on the design period only (2016-07 to 2026-12).
+- The final test is 2009-04 to 2015-06 (`data/early/`). It was downloaded after version 3 was
+  committed (`d187b6e`) and run once. Do not change a rule because of a final-test number.
+- 2023 to 2026 was the test period for versions 1 and 2. It was run three times, so it is now
+  design data. Every test run is listed in the report.
+- `tune.py` is a sensitivity table on the design period. It is not a search for better settings.
+- The web simulator (`/api/simulate`) runs on the design period only, by design.
+- Every setting tried is logged in the report. A bug fix found after a test run is
   allowed, but must be listed in docs/ONE_PAGER.md with the before and after numbers.

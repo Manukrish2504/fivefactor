@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt
 
 from fivefactor.config import Config, with_overrides
+from fivefactor.engine import smoothed
 from fivefactor.factors import FACTOR_INFO
 from fivefactor.report import PERIODS, build_report, period_data, plain
 
@@ -85,7 +86,7 @@ def today() -> dict:
     return plain(
         {
             **last,
-            "scores": factors.iloc[-1].to_dict(),
+            "scores": smoothed(factors, Config()).iloc[-1].to_dict(),
             "inputs": {
                 "close": row["close"],
                 "sma200": market["close"].rolling(200).mean().iloc[-1],

@@ -20,7 +20,7 @@ PERIODS = {
     "dev": (DEV_START, DEV_END, "Design period (every rule was chosen here)"),
     "holdout": (HOLDOUT_START, HOLDOUT_END, "Final test (older data, run once)"),
 }
-NO_WIKI = " (no Wikipedia data before 2015)"
+NO_WIKI = "no Wikipedia data before 2015"
 _ROW_KEYS = ("cagr", "sharpe", "max_drawdown", "trades", "exposure", "total_return")
 
 
@@ -138,7 +138,7 @@ def build_report(cfg: Config, period: str, what_ifs: bool = True) -> dict:
             if no_wiki and "attention" in name:
                 blank = dict.fromkeys(_ROW_KEYS, 0.0)
                 what_if_rows.append(
-                    {"group": group, **_row(name + NO_WIKI, blank), "sharpe_change": 0.0}
+                    {"group": group, **_row(name, blank, NO_WIKI), "sharpe_change": 0.0}
                 )
                 continue
             s = _stats(run_backtest(market, factors, variant, start, end), variant)

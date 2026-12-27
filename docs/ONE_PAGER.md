@@ -1,68 +1,70 @@
 # FiveFactor: design, limits and AI log
 
 Dumroo Hackathon 2026, Problem 1. One product (NIFTYBEES ETF, NIFTY 50), one market (NSE cash),
-long or flat, daily data from July 2015 to December 2026, paper money in Dumroo Coins (DC).
+long or flat, daily data, paper money in Dumroo Coins (DC).
 
-**Result in one line:** on the holdout the system made +1.61% a year with a 13% drawdown, against
-+9.87% for buy and hold. It protects capital but does not beat simply owning the index.
+**Result in one line:** on older data it had never seen (2009 to 2015) the system made +4.06% a
+year, against +17.69% for buy and hold. It makes money and cuts risk in rough markets, but its
+timing does not beat simply holding the same amount of the index.
 
 ## Design
 
-Five factors each score from -1 (avoid) to +1 (own). The engine averages them with equal weights.
-The index drifts up, so the system owns it unless the factors are clearly negative: BUY when
-flat and the score is at or above -0.10, SELL when it falls to -0.30. Every decision carries a
-sentence naming the factors that drove it.
+Five factors each score from -1 (avoid) to +1 (own). The engine averages them with equal weights
+and smooths the result over about two weeks. Position size is graded: nothing at a score of -0.30
+or lower, a full position at +0.10 or higher, a share in between. It trades only when the wanted
+and held size differ by more than 20% of equity. Every decision carries a sentence naming the
+factors behind it.
 
-| Factor | Input | Why | Sharpe lost when removed (dev / holdout) |
+| Factor | Input | Why | Sharpe lost when removed (design / final test) |
 |---|---|---|---|
-| Trend | Price vs 200-day average | Direction persists (Faber 2007) | 0.06 / 0.19: helped |
-| Pullback | 2-day RSI, inverted | Sharp dips tend to bounce (Baltussen et al. 2019) | -0.12 / -0.01: did not help |
-| Calm | India VIX rank over 1 year | Volatility clusters; a risk gauge | 0.20 / 0.08: helped |
-| Macro pressure | 20-day moves in USD/INR and Brent | India imports ~85% of its oil | 0.09 / 0.14: helped |
-| **Crash attention (ours)** | Wikipedia pageviews of 4 crash/recession articles, 7-day mean vs 90-day median, lagged 2 days | People read about crashes before they sell | 0.40 / 0.11: helped |
+| Trend | Price vs 200-day average | Direction persists (Faber 2007) | 0.05 / 0.29: helped |
+| Pullback | 2-day RSI, inverted | Sharp dips tend to bounce (Baltussen et al. 2019) | 0.05 / -0.15: mixed |
+| Calm | India VIX rank over 1 year | Volatility clusters; a risk gauge | 0.29 / 0.00: helped in design only |
+| Macro pressure | 20-day moves in USD/INR and Brent | India imports ~85% of its oil | 0.01 / 0.03: little effect |
+| **Crash attention (ours)** | Wikipedia pageviews of 4 crash/recession articles, 7-day mean vs 90-day median, lagged 2 days | People read about crashes before they sell | 0.03 / not tested |
 
 **Our own factor.** Moat et al. (2013) found that rising views of financial Wikipedia pages came
 before falls in the Dow. We built ours from the free Wikimedia pageviews API and fixed its sign
-(a surge is bearish) before any test.
+(a surge is bearish) before any test. Pageview data starts in July 2015, so it could not be part
+of the final test.
 
-**Strategy.** Size each trade so the first stop (3 ATR below entry) loses 2% of equity, never
-above 100% invested. The stop trails up, never down. Exit on the stop or the sell line.
-
-**Targets and limits.** Monthly target +1% (a yardstick). Monthly loss limit -4%, then flat until
-next month. Drawdown breaker -12% with a 20-day cool-off. Total-loss switch at -20%.
+**Strategy and risk.** The position is capped so that a stop-out (3 ATR below the first buy)
+costs about 3% of equity. Monthly target +1% (a yardstick). Monthly loss limit -4%, then flat
+until next month. Drawdown breaker -12% with a 20-day cool-off. Total-loss switch at -20%.
 
 **Backtest.** Decide at the close, fill at the next open, 7.5 bps cost per side, stops fill at the
-open when the market gaps. Designed on 2016-07 to 2022-12, tested on 2023-01 to 2026-12.
+open when the market gaps.
 
 | | Return per year | Largest drawdown | Sharpe | Months at target |
 |---|---|---|---|---|
-| Development | +6.99% | -10.37% | 1.06 | 28 of 78 |
-| **Holdout** | **+1.61%** | **-13.25%** | **0.27** | **15 of 48** |
-| Holdout, buy and hold | +9.87% | -15.23% | 0.89 | |
-| Holdout, buy and hold at the same 55% exposure | +5.50% | -8.64% | 0.89 | |
+| Design period, 2016-07 to 2026-12 | +7.53% | -14.28% | 0.95 | 55 of 126 |
+| Buy and hold, same period | +12.42% | -36.34% | 0.90 | |
+| **Final test, 2009-04 to 2015-06** | **+4.06%** | **-23.86%** | **0.47** | **24 of 75** |
+| Buy and hold, same period | +17.69% | -27.89% | 0.94 | |
+| Constant 53% invested, same period | +9.48% | -15.34% | 0.94 | |
 
 ## Limits
 
-- **The holdout has been run three times.** Run 1 (+5.03%) was inflated by two bugs. Run 2
-  (+0.38%) was the honest result for version 1. We then redesigned on development data only and
-  ran it again: +1.61%. Three looks make the last figure less trustworthy than a first look.
-- **The decisions did not add return on the holdout.** They beat equal-exposure buy and hold on
-  development data (+6.99% against +6.67%, with half the drawdown) and lost to it on the holdout.
-- **2023 made all the profit.** 2024 was +1.5%, 2025 -1.3%, 2026 -5.8%: stops and re-entries lost
-  money in a choppy market.
-- A stop is not a guarantee: the worst trade lost 4.0% against a 2% plan, because of a gap.
-- The 90% interval for the holdout Sharpe is -0.50 to 1.20. Four years cannot prove skill.
-- Yahoo's ETF data has bad prints, so each day's open, high and low are rebuilt from the index.
-- English Wikipedia is read worldwide: our factor measures global fear, not Indian fear.
+- **This is the fourth test.** Versions 1 and 2 were tested on 2023 to 2026 three times (+5.03%
+  with bugs, +0.38%, +1.61%). That period then became design data. Version 3 was committed, older
+  data was downloaded, and it was run once.
+- **The final test differs from the design period.** It trades the NIFTY 50 index itself (the
+  ETF's early history is patchy) and uses four factors (no Wikipedia data).
+- **The timing did not add return.** It lost to a constant 53% position on the final test.
+- **The drawdown breaker does not cap losses.** It trips at -12%, waits, and can trip again: the
+  final test fell 23.9% from its peak.
+- **The result is fragile.** Changing costs alone moves the final-test return between 1.3% and
+  4.1% a year, and its Sharpe interval is -0.30 to 1.22.
+- A stop is not a guarantee: the worst trade lost 5.1% against a 3% plan, because of a gap.
 
 ## What we left out, and why
 
 - **Short selling.** ETF shorts cannot be held overnight on NSE; futures are a second product.
-- **Fitted factor weights.** Five weights on six years of data would fit noise.
-- **Stopping for the month once the target is hit.** Version 1 did this. It cost about 2% a year
-  on development data, so it is now an off-by-default switch.
-- **A fourth redesign.** Tuning again after this holdout result would be fitting to the test.
-- **Interest on idle cash, tax, historical cost rates, FII flows, Google Trends.** No verified free data, or out of scope.
+- **Fitted factor weights.** Five weights on ten years of data would fit noise.
+- **A trailing stop and a stop-trading-at-target rule.** Both were built, tested and removed: they
+  sold into dips that recovered and sat out the best months.
+- **A fifth redesign.** No unseen data is left to test it on.
+- **Interest on idle cash, tax, historical cost rates, FII flows, Google Trends.**
 
 ## AI log
 
@@ -71,15 +73,14 @@ A second Claude instance reviewed the backtest without seeing the first one's co
 
 | What AI got wrong | What we changed or rejected |
 |---|---|
-| **Leaked the future into fill prices**: built each day's open from that day's close. Found by the review after holdout run 1. | Open now uses only the previous close, with a test. |
-| **Monthly target did not lock** though the docs said it did. | Fixed; with the fix above, the holdout fell from +5.03% to +0.38%. |
-| **Designed version 1 to need positive evidence to buy.** It sat in cash 61% of the time in a rising market. | Version 2 owns the index unless the evidence is negative. |
-| Assumed dips bounce. On development data the day after a dip was worse than average at our fill time. | Kept the factor (flipping it did not help either) and report that it adds nothing. |
-| Used Yahoo's raw ETF bars; freak prints hit stops. | Rebuilt bars from the index. |
+| **Leaked the future into fill prices**: built each day's open from that day's close. | Found by the review. Open now uses only the previous close, with a test. |
+| **Monthly target did not lock** though the docs said it did. | Fixed. With the fix above, the first test fell from +5.03% to +0.38%. |
+| **Version 1 needed positive evidence to buy** and sat in cash 61% of the time. | Version 2 lowered the lines: +1.61%. |
+| **Version 2 went all in or all out on a noisy daily score, with a trailing stop.** It kept selling dips. | Version 3: smoothed score, graded size, fixed stop. |
+| Offered to keep tuning on the 2023 to 2026 test after three looks. | Rejected. We moved to older, unseen data instead. |
+| Used Yahoo's raw ETF bars; freak prints hit stops. | Rebuilt open, high and low from the index. |
 | Guessed costs at 15 bps per side; proposed a +2% monthly target. | 7.5 bps (ETF delivery STT is 0.001%); target +1%. |
-| Wrote "smaller drawdown" and "the rules held up" when the numbers said otherwise. | Report text is now generated from the figures. |
-| Got CAGR, Sortino and the equal-exposure benchmark wrong. | Fixed all three. |
+| Wrote "smaller drawdown" and "the rules held up" when the numbers said otherwise. | Report text is generated from the figures. |
 
-About 55 backtests were run on development data: 20 for version 1 and 35 for the redesign, the
-last 12 being the grid in the report. Rules were committed before each holdout run (`e4c514b`,
-`c0766bc`, `8abe209`).
+About 170 backtests were run on design data. Rules were committed before every test run
+(`e4c514b`, `c0766bc`, `8abe209`, `d187b6e`).

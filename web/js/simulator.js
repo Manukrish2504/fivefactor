@@ -1,4 +1,4 @@
-// "Try it yourself": sliders that re-run the backtest on development data through /api/simulate.
+// "Try it yourself": sliders that re-run the backtest on the design period through /api/simulate.
 // To add a setting, add one line to SETTINGS; the key must match a field in fivefactor/config.py.
 
 import { postJson } from "./api.js";
@@ -7,9 +7,11 @@ import { coins, millions, number, percent, signed, signedPoints } from "./format
 import { lineChart } from "./charts.js";
 
 const SETTINGS = [
-  { key: "buy_threshold", label: "Buy line", hint: "Buy when the score is at or above this.", min: -0.5, max: 0.5, step: 0.05, show: (v) => signed(v) },
-  { key: "sell_threshold", label: "Sell line", hint: "Sell when the score is at or below this. Must be under the buy line.", min: -0.5, max: 0.5, step: 0.05, show: (v) => signed(v) },
-  { key: "risk_per_trade", label: "Risk per trade", hint: "Share of the account lost if the first stop is hit.", min: 0.0025, max: 0.05, step: 0.0025, show: (v) => percent(v, 2) },
+  { key: "full_score", label: "Full line", hint: "Hold a full position when the score is at or above this.", min: -0.5, max: 0.5, step: 0.05, show: (v) => signed(v) },
+  { key: "out_score", label: "Out line", hint: "Hold nothing when the score is at or below this. Must be under the full line.", min: -0.5, max: 0.5, step: 0.05, show: (v) => signed(v) },
+  { key: "smooth_days", label: "Smoothing", hint: "Days the score is averaged over. 1 means act on the raw daily score.", min: 1, max: 30, step: 1, show: (v) => `${number(v, 0)} days` },
+  { key: "rebalance_band", label: "Rebalance band", hint: "Only trade when the wanted and held position differ by more than this.", min: 0, max: 0.5, step: 0.05, show: (v) => percent(v, 0) },
+  { key: "risk_per_trade", label: "Risk per trade", hint: "Share of the account lost if the stop is hit with a full position.", min: 0.0025, max: 0.05, step: 0.0025, show: (v) => percent(v, 2) },
   { key: "stop_atr", label: "Stop distance", hint: "In ATRs: the average daily price range over 14 days.", min: 0.5, max: 6, step: 0.25, show: (v) => `${number(v)} ATR` },
   { key: "monthly_target", label: "Monthly target", hint: "The yardstick: a month at or above this counts as a hit.", min: 0, max: 0.1, step: 0.005, show: (v) => percent(v) },
   { key: "cost_per_side", label: "Cost per side", hint: "Charged on every buy and every sell.", min: 0, max: 0.005, step: 0.00025, show: (v) => percent(v, 3) },
@@ -27,7 +29,7 @@ const MEASURES = [
 ];
 
 let defaults; // the frozen settings
-let frozenReport; // their development report
+let frozenReport; // their design-period report
 
 export function setupSimulator(meta, devReport) {
   defaults = meta.config;
@@ -114,7 +116,7 @@ function showResult(yours) {
   const series = [{ name: "Frozen settings", style: "series-system", values: equity(frozenReport) }];
   if (yours) series.push({ name: "Your version", style: "series-yours", values: equity(yours) });
   lineChart(byId("simulator-chart"), {
-    label: "Account value on development data for the frozen settings and your version.",
+    label: "Account value on the design period for the frozen settings and your version.",
     dates: frozenReport.curve.map((point) => point.date),
     panels: [{ title: "Account value", height: 250, axisFormat: millions, valueFormat: coins, series }],
   });

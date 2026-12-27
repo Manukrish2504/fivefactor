@@ -20,7 +20,7 @@ function rungs({ config, stats, trades, curve, decisions }) {
   return [
     {
       name: "One trade",
-      rule: `Size each trade so that hitting its stop costs ${percent(config.risk_per_trade, 0)} of the account.`,
+      rule: `Cap the position so that hitting the stop costs about ${percent(config.risk_per_trade, 0)} of the account.`,
       limit: config.risk_per_trade,
       actual: -stats.worst_trade_pct,
       outcome: `Worst trade lost ${percent(-stats.worst_trade_pct, 2)}. ${overPlan} of ${stats.trades} trades lost more than planned: `
@@ -69,12 +69,12 @@ function facts({ config, stats, trades }) {
   const stopOuts = trades.filter((trade) => trade.exit_reason.startsWith("Stop-loss hit"));
   const gapped = stopOuts.filter((trade) => trade.exit_reason.includes("gapped"));
   const items = [
-    ["The stop follows the price up",
-      `Each trade starts with a stop ${number(config.stop_atr, 1)} ATR below the price (ATR is the average daily price range, here over ${config.atr_days} days). It rises with the price and never moves down.`],
+    ["The stop is a safety net, not the exit",
+      `Each trade starts with a stop ${number(config.stop_atr, 1)} ATR below the first buy price (ATR is the average daily price range, here over ${config.atr_days} days). It does not move. Normal exits come from the score: as it falls, the position is cut in steps. After a stop-out the system waits ${config.reentry_wait_days} trading days before buying again.`],
     [`${stopOuts.length} of ${trades.length} trades ended at the stop`,
-      `${gapped.length} of those opened below the stop, so they sold at a worse price than planned. A stop is a trigger, not a guarantee. It also locks in gains: a stop-out can still be a winning trade.`],
+      `${gapped.length} of those opened below the stop, so they sold at a worse price than planned. A stop is a trigger, not a guarantee. An earlier version trailed the stop up behind the price; it kept selling into dips that recovered, so it was dropped.`],
     [`The monthly target is ${signedPercent(config.monthly_target, 0)}`,
-      `${stats.months_hit_target} of ${stats.months} months finished at or above it. Version 1 stopped trading for the rest of a month once the target was hit. That cost about 2% a year on development data, so the target is now a yardstick only.`],
+      `${stats.months_hit_target} of ${stats.months} months finished at or above it. Version 1 stopped trading for the rest of a month once the target was hit. That sat out the best months, so the target is now a yardstick only.`],
   ];
   return items.map(([title, text]) => el("div", {}, el("h3", {}, title), el("p", {}, text)));
 }

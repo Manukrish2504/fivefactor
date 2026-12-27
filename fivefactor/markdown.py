@@ -107,7 +107,7 @@ def _what_ifs(dev: dict, holdout: dict, group: str) -> str:
         if d["group"] == group:
             rows.append(
                 [
-                    h["name"],
+                    d["name"] + (f" ({h['note']})" if h["note"] else ""),
                     _pct(d["cagr"], 2),
                     f"{d['sharpe_change']:+.2f}",
                     _pct(-d["max_drawdown"], 1),

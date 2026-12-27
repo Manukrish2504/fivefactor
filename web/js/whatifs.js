@@ -6,6 +6,7 @@ import { judgeRemoval, number, percent, signed } from "./format.js";
 const GROUP_NOTES = {
   "Leave one factor out": "Remove one factor, keep the other four.",
   "One factor alone": "Trade on a single factor. Shows how much the mix matters.",
+  "Decision engine": "Swap in the simpler engine from earlier versions.",
   "Risk rules": "Switch off or soften a safety rule.",
   "Trading costs": "Same rules, cheaper or dearer trading.",
 };
@@ -26,10 +27,10 @@ function groupBody(name, rows) {
     el("tr", { class: "group-row" },
       el("th", { colspan: 7, scope: "rowgroup" }, name, el("small", {}, GROUP_NOTES[name] ?? ""))),
     ...rows.map((row) => tableRow([
-      rowLabel(row.name),
+      rowLabel(row.name) + (row.note ? ` (${row.note})` : ""),
       el("span", { class: "bar-with-number" }, divergingBar(row.sharpe_change, limit), signed(row.sharpe_change)),
       number(row.sharpe), percent(row.cagr), percent(row.max_drawdown), number(row.trades, 0),
-      isRemoval(row) ? judgeRemoval(row.sharpe_change).word : "",
+      row.note ? "Not tested" : isRemoval(row) ? judgeRemoval(row.sharpe_change).word : "",
     ])));
 }
 

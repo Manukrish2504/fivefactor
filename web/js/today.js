@@ -4,14 +4,14 @@ import { byId, divergingBar, el, FACTOR_NAMES } from "./dom.js";
 import { day, judgeRemoval, number, percent, signed } from "./format.js";
 
 const ACTION_MEANING = {
-  BUY: "Buy at the next open.",
-  SELL: "Sell everything at the next open.",
+  BUY: "Buy at the next open, up to the size the score asks for.",
+  SELL: "Sell at the next open: some or all of the position, as the reason says.",
   HOLD: "Keep the position we already have.",
   "STAY OUT": "Own nothing and wait.",
 };
 
 export function renderHero(meta, today) {
-  const { buy_threshold: buy, sell_threshold: sell } = meta.config;
+  const { full_score: buy, out_score: sell } = meta.config;
   byId("hero").replaceChildren(
     el("div", { class: "hero-decision" },
       el("h1", {},
@@ -41,23 +41,23 @@ function inputText(factor, inputs) {
   const distance = inputs.close / inputs.sma200 - 1;
   return {
     trend: `Price ${number(inputs.close)}, ${percent(Math.abs(distance))} ${distance < 0 ? "below" : "above"} its 200-day average of ${number(inputs.sma200)}`,
-    pullback: "How sharply price moved over the last 2 days",
+    pullback: "How sharply price has moved over the last 2 days",
     calm: `India VIX (expected market swings) at ${number(inputs.india_vix)}`,
     macro: `1 US dollar = ${number(inputs.usdinr)} rupees, Brent crude $${number(inputs.brent)}`,
     attention: `Crash articles read at ${number(inputs.crash_reading_vs_normal)}× the normal rate`,
   }[factor];
 }
 
-/** The average of the five, on the same axis, with the buy and sell lines marked. */
+/** The average of the five, on the same axis, with the out and full lines marked. */
 function compositeRow(score, buy, sell) {
   const position = (value) => `left:${(value + 1) * 50}%`;
   const bar = divergingBar(score, 1, "grow composite");
   bar.append(
-    el("span", { class: "threshold sell", style: position(sell) }, `Sell ${signed(sell)}`),
-    el("span", { class: "threshold buy", style: position(buy) }, `Buy ${signed(buy)}`));
+    el("span", { class: "threshold sell", style: position(sell) }, `Out ${signed(sell)}`),
+    el("span", { class: "threshold buy", style: position(buy) }, `Full ${signed(buy)}`));
   return el("div", { class: "score-row score-total" },
     el("div", {}, el("strong", {}, "Composite score"),
-      el("small", {}, `Average of the five. Buy at ${signed(buy)} or higher; once holding, sell at ${signed(sell)} or lower.`)),
+      el("small", {}, `Average of the five, smoothed over about two weeks. Hold nothing at ${signed(sell)} or lower, a full position at ${signed(buy)} or higher, and a share of it in between.`)),
     bar,
     el("span", { class: "score-value" }, signed(score)));
 }
@@ -66,14 +66,14 @@ export function renderHonestResult(holdout) {
   const [system, buyAndHold, sameExposure] = holdout.comparison;
   byId("honest-result").replaceChildren(
     el("strong", {}, "Does it work? "),
-    `On data held back from the design (2023 to 2026) the system made ${percent(system.cagr)} a year with a worst fall of `
-    + `${percent(system.max_drawdown)}. Simply holding the ETF made ${percent(buyAndHold.cagr)} a year with a worst fall of `
-    + `${percent(buyAndHold.max_drawdown)}. Keeping a constant ${percent(system.exposure, 0)} in the ETF, with no decisions at all, made `
+    `On older data it had never seen (2009 to 2015, run once, four factors because Wikipedia data starts in 2015) the system made ${percent(system.cagr)} a year with a worst fall of `
+    + `${percent(system.max_drawdown)}. Simply holding the index made ${percent(buyAndHold.cagr)} a year with a worst fall of `
+    + `${percent(buyAndHold.max_drawdown)}. Keeping a constant ${percent(system.exposure, 0)} invested, with no decisions at all, made `
     + `${percent(sameExposure.cagr)} with ${percent(sameExposure.max_drawdown)}. `,
     el("a", { href: "#backtest" }, "See the backtest"));
 
   const [low, high] = holdout.sharpe_interval;
-  byId("skill-limit").textContent = `The holdout's likely Sharpe range, ${number(low)} to ${number(high)}, `
+  byId("skill-limit").textContent = `The final test's likely Sharpe range, ${number(low)} to ${number(high)}, `
     + (low <= 0 ? "includes zero, so the result could be luck." : "is above zero, but it is still one short period.");
 }
 
@@ -81,8 +81,8 @@ export function renderFactors(meta, today, reports) {
   byId("factor-cards").replaceChildren(
     ...Object.entries(meta.factors).map(([factor, info]) => factorCard(factor, info, today, reports)));
   byId("factor-overlap").textContent =
-    `Are they five different opinions? Mostly. ${closestPair(reports.dev, "development")} `
-    + `${closestPair(reports.holdout, "the holdout")} (1 would mean identical, 0 unrelated.)`;
+    `Are they five different opinions? Mostly. ${closestPair(reports.dev, "the design period")} `
+    + `${closestPair(reports.holdout, "the final test")} (1 would mean identical, 0 unrelated.)`;
 }
 
 function factorCard(factor, info, today, reports) {
@@ -98,13 +98,14 @@ function factorCard(factor, info, today, reports) {
       el("dt", {}, "Why it should work"), el("dd", {}, info.why),
       el("dt", {}, "Source"), el("dd", {}, info.source)),
     el("div", { class: "factor-verdicts" },
-      verdict("Development", factor, reports.dev),
-      verdict("Holdout", factor, reports.holdout)));
+      verdict("Design period", factor, reports.dev),
+      verdict("Final test", factor, reports.holdout)));
 }
 
 function verdict(periodName, factor, report) {
   const row = report.what_ifs.find((r) => r.group === "Leave one factor out" && r.name === `without ${factor}`);
   const change = row.sharpe_change;
+  if (row.note) return el("div", { class: "factor-verdict neutral" }, el("small", {}, periodName), el("strong", {}, "Not tested"), el("small", {}, row.note));
   const { style, word } = judgeRemoval(change);
   return el("div", { class: `factor-verdict ${style}` },
     el("small", {}, periodName),

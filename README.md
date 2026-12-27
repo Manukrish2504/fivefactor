@@ -6,14 +6,14 @@ Entry for Dumroo Hackathon 2026, Problem 1 (Finance). Paper money only: all amou
 Each day it scores five factors, combines them into one number, and says BUY, SELL, HOLD or
 STAY OUT with the reason. A backtest on 10 years of daily data shows how that would have gone.
 
-| Holdout, 2023 to 2026 | Return per year | Largest drawdown |
+| Final test, 2009 to 2015 | Return per year | Largest drawdown |
 |---|---|---|
-| FiveFactor | +1.61% | -13.25% |
-| Buy and hold | +9.87% | -15.23% |
+| FiveFactor | +4.06% | -23.86% |
+| Buy and hold | +17.69% | -27.89% |
 
-**The system did not beat buy and hold.** We are reporting that plainly. An independent review
-found a look-ahead bug after our first holdout run (+5.03% a year); the corrected run gave
-+0.38%. We then redesigned on development data only, and the third holdout run is the one above. What happened, and what we learned, is in the one-pager.
+**The system made money but did not beat buy and hold.** We are reporting that plainly. This is
+version 3 and the fourth test run; the earlier runs, the bugs a review found, and what we changed
+are in the one-pager.
 
 ## Run it
 
@@ -24,11 +24,11 @@ uv sync                                          # install
 uv run uvicorn fivefactor.api:app --port 8000    # web app at http://localhost:8000
 uv run python -m fivefactor today                # today's decision in the terminal
 uv run python -m fivefactor report               # rebuild docs/BACKTEST_REPORT.md
-uv run python -m fivefactor.tune                 # the 9-run parameter grid (dev data only)
+uv run python -m fivefactor.tune                 # sensitivity table (design period only)
 uv run pytest && uv run ruff check .             # tests and lint
 ```
 
-The data is committed in `data/`, so everything runs offline and gives the same numbers every
+The data is committed in `data/` (2015 on) and `data/early/` (2007 to 2015, for the final test), so everything runs offline and gives the same numbers every
 time. `uv run python -m fivefactor.fetch_data` downloads it again (Yahoo Finance and Wikimedia).
 
 ## What to read
@@ -50,12 +50,12 @@ Read it in this order; each file is short and does one job.
 | `fivefactor/data.py` | Loads the CSVs, repairs bad bars, lags late-published series |
 | `fivefactor/factors.py` | The five factors, each a function returning a score from -1 to +1 |
 | `fivefactor/engine.py` | Combines scores into a decision and writes the reason |
-| `fivefactor/risk.py` | Position size, trailing stop, monthly target, loss limits, kill switch |
+| `fivefactor/risk.py` | Position cap, monthly loss limit, drawdown breaker, kill switch |
 | `fivefactor/backtest.py` | The day-by-day simulation: open, stop check, close |
 | `fivefactor/metrics.py`, `report.py`, `markdown.py` | Statistics, what-if runs, and the written report |
-| `fivefactor/tune.py` | The only parameter search; never reads the holdout |
+| `fivefactor/tune.py` | Sensitivity table on the design period; never reads the final test |
 | `fivefactor/api.py` | Web API; `web/` is the page it serves |
-| `tests/` | 24 checks, including two that prove no factor or fill price sees the future |
+| `tests/` | 25 checks, including two that prove no factor or fill price sees the future |
 
 ## Making a small change
 

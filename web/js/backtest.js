@@ -6,8 +6,8 @@ import { coins, day, millions, number, percent, signedPercent } from "./format.j
 import { lineChart } from "./charts.js";
 
 const PERIOD_NOTES = {
-  dev: "Development period: the rules were designed while looking at these years, so expect them to flatter the system.",
-  holdout: "Holdout period: the rules were fixed before these years were tested. This is the third run: the first (+5.03% a year) had a look-ahead bug, the second (+0.38%) was the honest result for version 1, and this one follows a redesign made on development data only.",
+  dev: "Design period: every rule and setting was chosen while looking at these years, so expect them to flatter the system.",
+  holdout: "Final test: older data, downloaded only after the rules were frozen, and run once. The NIFTY 50 index stands in for the ETF, and the Wikipedia factor is off because its data starts in 2015. This is the result to trust.",
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -105,7 +105,7 @@ function fallsFromPeak(values, startValue) {
 }
 
 function renderComparison(rows) {
-  const names = ["FiveFactor", "Buy and hold NIFTYBEES", `Hold a constant ${percent(rows[2].exposure, 0)} in NIFTYBEES`];
+  const names = ["FiveFactor", "Buy and hold", `Hold a constant ${percent(rows[2].exposure, 0)} invested`];
   byId("comparison-table").replaceChildren(table(
     "The system against two ways of holding the ETF",
     ["Approach", "Return per year", "Total return", "Worst fall", "Sharpe ratio", "Money at work", "Trades"],

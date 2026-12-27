@@ -34,7 +34,7 @@ async function start() {
   }
 }
 
-/** Redraw every section that depends on the Development / Holdout choice. */
+/** Redraw every section that depends on the Design / Final test choice. */
 function renderPeriod() {
   const report = reports[period];
   renderBacktest(report, inspectDay);
@@ -50,7 +50,7 @@ function inspectDay(date) {
 }
 
 function drawPeriodToggles() {
-  const choices = [["dev", "Development"], ["holdout", "Holdout"]];
+  const choices = [["dev", "Design 2016–26"], ["holdout", "Final test 2009–15"]];
   for (const box of document.querySelectorAll("[data-period-toggle]")) {
     box.setAttribute("role", "group");
     box.setAttribute("aria-label", "Test period");
