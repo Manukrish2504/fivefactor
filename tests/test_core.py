@@ -198,12 +198,31 @@ def test_order_fills_at_next_open_with_costs():
     assert result.exposure.iloc[2] == 0  # not invested on the signal day itself
 
 
+def test_close_only_stop_ignores_a_freak_print_but_acts_on_a_real_fall():
+    # Day 5 crashes to 80 for a moment and closes back at 100; day 6 closes at 90 for real.
+    closes = [100, 100, 100, 100, 100, 100, 90, 90]
+    market = toy_market(closes, lows=[99.8] * 5 + [80, 89, 89])
+    factors = toy_factors(market, [-1, -1, 1, 1, 1, 1, 1, 1])
+    span = str(market.index[0].date()), str(market.index[-1].date())
+    trade = run_backtest(market, factors, TOY, *span).trades[0]
+    assert trade.exit_reason == "Stop-loss hit at the close"
+    assert trade.exit_date == str(market.index[7].date())  # sold at the open AFTER the bad close
+    old_rule = replace(TOY, stop_on_close=False)
+    assert run_backtest(market, factors, old_rule, *span).trades[0].exit_date == str(
+        market.index[5].date()  # the intraday stop sold into the freak print
+    )
+
+
 def test_gap_through_stop_fills_at_the_open_not_the_stop():
     closes = [100, 100, 100, 100, 100, 90]
     market = toy_market(closes, opens=[100, 100, 100, 100, 100, 91], lows=[99.8] * 5 + [89])
     factors = toy_factors(market, [-1, -1, 1, 1, 1, 1])
     result = run_backtest(
-        market, factors, TOY, str(market.index[0].date()), str(market.index[-1].date())
+        market,
+        factors,
+        replace(TOY, stop_on_close=False),  # the intraday stop, kept as a what-if
+        str(market.index[0].date()),
+        str(market.index[-1].date()),
     )
     trade = result.trades[0]
     assert "gapped" in trade.exit_reason

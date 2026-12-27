@@ -121,7 +121,7 @@ def run_backtest(
         pending = None
 
         # 2. DAY: stop-loss on the whole position.
-        if shares > 0 and bar["low"] <= stop:
+        if shares > 0 and not cfg.stop_on_close and bar["low"] <= stop:
             gapped = bar["open"] < stop
             sell(
                 i,
@@ -141,6 +141,9 @@ def run_backtest(
         action, target, reason = decision.action, decision.target, decision.reason
 
         forced = risk.forced_exit_reason(acct, cfg)
+        if shares > 0 and cfg.stop_on_close and bar["close"] <= stop:
+            forced = forced or "Stop-loss hit at the close"
+            acct.cooloff_left = max(acct.cooloff_left, cfg.reentry_wait_days)
         if shares > 0 and forced:
             action, target, reason = SELL, 0.0, forced
         if action == BUY:

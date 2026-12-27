@@ -50,6 +50,13 @@ class Config:
     # that trailed the price up was tried and dropped: it sold into dips that recovered.
     stop_atr: float = 3.0
     reentry_wait_days: int = 5  # trading days to sit out after a stop-out
+    # True: the stop fires only if the CLOSE is under it, and sells at the next open.
+    # False (the rule up to version 3): it fires the moment the day's low touches it.
+    # Changed in version 4, after the final test: on 5 Oct 2012 a mistaken order crashed
+    # the NIFTY 16% for a few minutes and an intraday stop sold at the bottom of it. On
+    # design data the close-only stop did no worse. The price: a real fall runs until
+    # the close, so a stop-out can cost more than `risk_per_trade`.
+    stop_on_close: bool = True
     max_exposure: float = 1.0  # never borrow
 
     # --- targets and limits ---

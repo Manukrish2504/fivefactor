@@ -64,6 +64,11 @@ def variants(cfg: Config) -> list[tuple[str, str, Config]]:
             "stop trading once the monthly target is hit (version 1 rule)",
             replace(cfg, lock_after_target=True),
         ),
+        (
+            "Risk rules",
+            "stop fires on any intraday touch (rule up to version 3)",
+            replace(cfg, stop_on_close=False),
+        ),
         ("Risk rules", "no stop-loss", replace(cfg, stop_atr=10.0, risk_per_trade=0.05)),
         (
             "Decision engine",
