@@ -1,0 +1,80 @@
+// Risk section: the four loss limits on one shared scale, with what actually happened.
+
+import { byId, el } from "./dom.js";
+import { number, percent, signedPercent } from "./format.js";
+
+const SCALE_END = 0.25; // right edge of the ladder, leaving room for the 20% label
+
+export function renderRisk(report) {
+  byId("risk-ladder").replaceChildren(...rungs(report).map(rungRow));
+  byId("risk-facts").replaceChildren(...facts(report));
+}
+
+function rungs({ config, stats, trades, curve, decisions }) {
+  const overPlan = trades.filter((trade) => trade.pnl_pct_equity < -config.risk_per_trade).length;
+  const lowest = Math.min(...curve.map((point) => point.equity));
+  const monthsStopped = new Set(decisions
+    .filter((d) => d.reason.startsWith("Monthly loss limit"))
+    .map((d) => d.date.slice(0, 7))).size;
+  const breakerTrips = decisions.filter((d) => d.reason.startsWith("Drawdown breaker")).length;
+  return [
+    {
+      name: "One trade",
+      rule: `Size each trade so that hitting its stop costs ${percent(config.risk_per_trade, 0)} of the account.`,
+      limit: config.risk_per_trade,
+      actual: -stats.worst_trade_pct,
+      outcome: `Worst trade lost ${percent(-stats.worst_trade_pct, 2)}. ${overPlan} of ${stats.trades} trades lost more than planned: `
+        + "costs add a little, and when the market opens below the stop (a gap) we sell at the lower price.",
+    },
+    {
+      name: "One month",
+      rule: `Down ${percent(config.monthly_loss_limit, 0)} in a month: sell, and stop trading until next month.`,
+      limit: config.monthly_loss_limit,
+      actual: -stats.worst_month,
+      outcome: `Worst month was ${signedPercent(stats.worst_month, 2)}. ${monthsStopped ? `Months in which it stopped trading: ${monthsStopped}.` : "The limit was never needed."}`
+        + (-stats.worst_month > config.monthly_loss_limit ? " Limits are checked at the close, so one very bad day can overshoot." : ""),
+    },
+    {
+      name: "Fall from the peak",
+      rule: `Down ${percent(config.drawdown_breaker, 0)} from the high: sell, and sit out ${config.cooloff_days} trading days.`,
+      limit: config.drawdown_breaker,
+      actual: stats.max_drawdown,
+      outcome: `Worst fall was ${percent(stats.max_drawdown, 2)}. ${breakerTrips ? `Times the breaker tripped: ${breakerTrips}.` : "The breaker never tripped."}`,
+    },
+    {
+      name: "Total loss",
+      rule: `Down ${percent(config.max_total_loss, 0)} from the starting coins: switch off until a person restarts it.`,
+      limit: config.max_total_loss,
+      actual: Math.max(0, 1 - lowest / config.starting_coins),
+      outcome: `At its lowest the account was ${percent(Math.max(0, 1 - lowest / config.starting_coins), 2)} below where it started.`,
+    },
+  ];
+}
+
+function rungRow({ name, rule, limit, actual, outcome }, index) {
+  const across = (value) => `${(Math.min(value, SCALE_END) / SCALE_END) * 100}%`;
+  const isOver = actual > limit;
+  return el("li", {},
+    el("span", { class: "badge", "aria-hidden": "true" }, String(index + 1)),
+    el("div", { class: "rung-rule" }, el("h3", {}, name), el("p", {}, rule)),
+    el("div", { class: "rung-result" },
+      el("div", { class: "meter", "aria-hidden": "true" },
+        el("span", { class: "meter-allowed", style: `width:${across(limit)}` }),
+        el("span", { class: `meter-actual ${isOver ? "over" : ""}`, style: `width:${across(actual)}` }),
+        el("span", { class: "meter-limit", style: `left:${across(limit)}` }, `${percent(limit, 0)} ${index === 0 ? "plan" : "limit"}`)),
+      el("p", {}, el("strong", {}, isOver ? "! Over. " : "✓ Within. "), outcome)));
+}
+
+function facts({ config, stats, trades }) {
+  const stopOuts = trades.filter((trade) => trade.exit_reason.startsWith("Stop-loss hit"));
+  const gapped = stopOuts.filter((trade) => trade.exit_reason.includes("gapped"));
+  const items = [
+    ["The stop follows the price up",
+      `Each trade starts with a stop ${number(config.stop_atr, 1)} ATR below the price (ATR is the average daily price range, here over ${config.atr_days} days). It rises with the price and never moves down.`],
+    [`${stopOuts.length} of ${trades.length} trades ended at the stop`,
+      `${gapped.length} of those opened below the stop, so they sold at a worse price than planned. A stop is a trigger, not a guarantee. It also locks in gains: a stop-out can still be a winning trade.`],
+    [`At ${signedPercent(config.monthly_target, 0)} in a month, protect it`,
+      `No new trades for the rest of the month, and the stop tightens to ${number(config.tight_stop_atr, 1)} ATR. ${stats.months_hit_target} of ${stats.months} months finished at or above the target.`],
+  ];
+  return items.map(([title, text]) => el("div", {}, el("h3", {}, title), el("p", {}, text)));
+}

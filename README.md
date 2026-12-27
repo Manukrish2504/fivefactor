@@ -6,13 +6,14 @@ Entry for Dumroo Hackathon 2026, Problem 1 (Finance). Paper money only: all amou
 Each day it scores five factors, combines them into one number, and says BUY, SELL, HOLD or
 STAY OUT with the reason. A backtest on 10 years of daily data shows how that would have gone.
 
-| Unseen holdout, 2023 to 2026 | Return per year | Largest drawdown |
+| Holdout, 2023 to 2026 | Return per year | Largest drawdown |
 |---|---|---|
-| FiveFactor | +5.03% | -11.01% |
-| Buy and hold | +10.11% | -15.23% |
+| FiveFactor | +0.38% | -12.93% |
+| Buy and hold | +9.87% | -15.23% |
 
-It made money with a smaller drawdown, and it trailed buy and hold. The details and the reasons
-are in the documents below.
+**The system did not beat buy and hold.** We are reporting that plainly. An independent review
+found a look-ahead bug after our first holdout run (+5.03% a year); the corrected run is the one
+above. What happened, and what we learned, is in the one-pager.
 
 ## Run it
 
@@ -54,7 +55,7 @@ Read it in this order; each file is short and does one job.
 | `fivefactor/metrics.py`, `report.py`, `markdown.py` | Statistics, what-if runs, and the written report |
 | `fivefactor/tune.py` | The only parameter search; never reads the holdout |
 | `fivefactor/api.py` | Web API; `web/` is the page it serves |
-| `tests/` | 22 checks, including one that proves no factor sees the future |
+| `tests/` | 24 checks, including two that prove no factor or fill price sees the future |
 
 ## Making a small change
 

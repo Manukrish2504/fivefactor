@@ -1,0 +1,157 @@
+<!doctype html>
+<!-- FiveFactor: the whole page. Static words live here; app.js fills the numbers from /api. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>FiveFactor: a trading decision system that explains itself</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%232347e8'/><path d='M7 21V17M11.5 21V14M16 21V10M20.5 21V15M25 21V12' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>">
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#today">Skip to today's decision</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <strong>FiveFactor</strong>
+        <span>Dumroo Hackathon 2026 · Problem 1 entry</span>
+      </div>
+      <nav class="section-nav" aria-label="Sections">
+        <a href="#today">Today</a>
+        <a href="#factors">Factors</a>
+        <a href="#backtest">Backtest</a>
+        <a href="#pieces">What helped</a>
+        <a href="#risk">Risk</a>
+        <a href="#trades">Trades</a>
+        <a href="#simulator">Try it</a>
+        <a href="#limits">Limits</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+    <section id="today" aria-label="Latest decision">
+      <div id="hero" class="hero"><p class="loading">Loading the latest decision…</p></div>
+      <p id="honest-result" class="honest-result"></p>
+    </section>
+
+    <section id="factors">
+      <h2>The five factors</h2>
+      <p class="intro">Each factor asks one question about the market and answers with a score from −1 (stay away)
+        to +1 (own it). They count equally. To test a factor we remove it and run the backtest again: if results
+        get worse without it, it was helping.</p>
+      <div id="factor-cards" class="factor-cards"><p class="loading">Loading factors…</p></div>
+      <p id="factor-overlap" class="note"></p>
+    </section>
+
+    <section id="backtest">
+      <div class="section-head">
+        <h2>Backtest</h2>
+        <div class="period-toggle" data-period-toggle></div>
+      </div>
+      <p id="period-note" class="intro"></p>
+      <p id="backtest-verdict" class="verdict"></p>
+      <div id="stat-tiles" class="stat-tiles"><p class="loading">Running the backtest…</p></div>
+
+      <div class="panel">
+        <h3>Account value and falls from the peak</h3>
+        <p class="note">Both start with DC 1,000,000. Hover to read any day; click a day to see why the system acted as it did.</p>
+        <div id="equity-chart" class="line-chart"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Against simply holding the ETF</h3>
+        <div id="comparison-table" class="table-scroll"></div>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <h3>Return each month</h3>
+          <p id="target-line" class="note"></p>
+          <div id="month-heatmap" class="table-scroll"></div>
+        </div>
+        <div class="panel">
+          <h3>Return each year</h3>
+          <div id="year-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pieces">
+      <div class="section-head">
+        <h2>Did each piece help?</h2>
+        <div class="period-toggle" data-period-toggle></div>
+      </div>
+      <p class="intro">Every row changes one thing and runs the whole backtest again. The bar shows how the Sharpe ratio
+        (return earned per unit of ups and downs) moved compared with the full system. A bar to the left means
+        the change made things worse, so the piece we removed was earning its place.</p>
+      <div id="what-if-table" class="panel table-scroll"><p class="loading">Loading comparisons…</p></div>
+    </section>
+
+    <section id="risk">
+      <div class="section-head">
+        <h2>Risk management</h2>
+        <div class="period-toggle" data-period-toggle></div>
+      </div>
+      <p class="intro">Four limits, each wider than the last. If losses get past one, the next steps in.
+        All four are drawn on the same scale: share of the account.</p>
+      <ol id="risk-ladder" class="panel risk-ladder"><li class="loading">Loading limits…</li></ol>
+      <div id="risk-facts" class="risk-facts"></div>
+    </section>
+
+    <section id="trades">
+      <div class="section-head">
+        <h2>Every decision, with its reason</h2>
+        <div class="period-toggle" data-period-toggle></div>
+      </div>
+      <p class="intro">Pick any trading day to see what the system decided at the close. Orders are filled at the next
+        day's opening price, so it never acts on information it could not have had.</p>
+      <div class="panel" id="day-inspector">
+        <div class="day-picker">
+          <label for="day-input">Trading day</label>
+          <button type="button" id="day-previous" aria-label="Previous trading day">‹</button>
+          <input type="date" id="day-input">
+          <button type="button" id="day-next" aria-label="Next trading day">›</button>
+          <span id="day-note" class="note" role="status"></span>
+        </div>
+        <div id="day-detail" class="day-detail"><p class="loading">Loading decisions…</p></div>
+      </div>
+      <h3 id="trade-count">Trade log</h3>
+      <div id="trade-table" class="panel table-scroll trade-scroll" tabindex="0" role="region" aria-labelledby="trade-count"></div>
+    </section>
+
+    <section id="simulator">
+      <h2>Try it yourself</h2>
+      <p class="intro">Change the rules and run the full backtest again. This uses development data (2016 to 2022) only.
+        The holdout is locked out on purpose: once you adjust settings to look good on it, it stops being an honest test.</p>
+      <div class="simulator-layout">
+        <form id="simulator-form" class="panel" novalidate></form>
+        <div class="panel" id="simulator-result">
+          <p id="simulator-status" class="simulator-status" role="status"></p>
+          <div id="simulator-table" class="table-scroll"></div>
+          <div id="simulator-chart" class="line-chart"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="limits" class="limits">
+      <h2>Honest limits</h2>
+      <ul>
+        <li><strong>Four years cannot prove skill.</strong> <span id="skill-limit">The holdout is too short to rule out luck.</span></li>
+        <li><strong>It can only own or not own.</strong> It never bets on falls, so in a long decline the best it can do is sit out.</li>
+        <li><strong>One instrument.</strong> Everything here is about NIFTYBEES. We have not tested it on anything else.</li>
+        <li><strong>Idle money earns nothing.</strong> Real cash would earn some interest while the system waits.</li>
+        <li><strong>Today's costs, every year.</strong> The current 0.075% per side is applied to all years, though past rates differed.</li>
+        <li><strong>The holdout was run twice.</strong> The first run showed +5.03% a year. An independent review then found that each day's opening fill price had been built from that same day's close, and that the monthly target did not stay locked. We fixed both and report the corrected run. We changed no rule because of it.</li>
+        <li><strong>We ran 20 backtests while choosing settings.</strong> All on development data. Trying more settings makes a lucky result more likely.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
