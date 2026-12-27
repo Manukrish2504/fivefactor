@@ -3,8 +3,10 @@
 The same report feeds the web UI (as JSON) and docs/BACKTEST_REPORT.md.
 """
 
+import math
 from dataclasses import asdict, replace
 
+import numpy as np
 import pandas as pd
 
 from fivefactor import metrics
@@ -16,6 +18,20 @@ PERIODS = {
     "holdout": (HOLDOUT_START, HOLDOUT_END, "Holdout (unseen until the final test)"),
 }
 _ROW_KEYS = ("cagr", "sharpe", "max_drawdown", "trades", "exposure", "total_return")
+
+
+def plain(value):
+    """Convert numpy/pandas values to built-in types so the report is valid JSON."""
+    if isinstance(value, dict):
+        return {str(k): plain(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [plain(v) for v in value]
+    if isinstance(value, (bool, str)) or value is None:
+        return value
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    number = float(value)
+    return number if math.isfinite(number) else None
 
 
 def _row(name: str, stats: dict, note: str = "") -> dict:
@@ -71,9 +87,7 @@ def build_report(
     stats = _stats(result, cfg)
     bench = metrics.buy_and_hold(market, start, end, cfg.starting_coins, cfg.cost_per_side)
     bench_stats = metrics.summary(bench, cfg.starting_coins)
-    # Buy-and-hold shrunk to the strategy's average exposure: same time in the market,
-    # no timing. Beating this is the test of whether the decisions add anything.
-    matched = cfg.starting_coins * (1 + stats["exposure"] * (bench / cfg.starting_coins - 1))
+    matched = metrics.constant_exposure(bench, cfg.starting_coins, stats["exposure"])
     matched_stats = metrics.summary(matched, cfg.starting_coins)
 
     monthly = metrics.period_returns(result.equity, cfg.starting_coins, "ME")
@@ -87,7 +101,7 @@ def build_report(
         _row(
             "Buy and hold at same exposure",
             {**matched_stats, "exposure": stats["exposure"]},
-            "holds the strategy's average exposure all the time; no timing",
+            "holds the system's average exposure every day, rebalanced free; no timing",
         ),
     ]
     what_if_rows = []
@@ -100,44 +114,50 @@ def build_report(
 
     dd = metrics.drawdown(result.equity)
     log = result.decisions
-    return {
-        "period": {"key": period, "start": start, "end": end, "label": label},
-        "config": asdict(cfg),
-        "stats": stats,
-        "sharpe_interval": [low, high],
-        "comparison": comparison,
-        "what_ifs": what_if_rows,
-        "factor_correlation": factors.loc[start:end].corr(method="spearman").round(2).to_dict(),
-        "monthly": [
-            {"month": m.strftime("%Y-%m"), "ret": r, "hit_target": bool(r >= cfg.monthly_target)}
-            for m, r in monthly.items()
-        ],
-        "yearly": [
-            {"year": int(y.year), "ret": r, "benchmark": float(bench_yearly.get(y, 0.0))}
-            for y, r in yearly.items()
-        ],
-        "curve": [
-            {
-                "date": d.strftime("%Y-%m-%d"),
-                "equity": round(e, 2),
-                "benchmark": round(b, 2),
-                "drawdown": round(x, 5),
-                "exposure": round(p, 4),
-            }
-            for d, e, b, x, p in zip(
-                log.index, result.equity, bench, dd, result.exposure, strict=True
-            )
-        ],
-        "decisions": [
-            {
-                "date": d.strftime("%Y-%m-%d"),
-                "action": r.action,
-                "score": round(r.score, 4),
-                "reason": r.reason,
-                "close": round(r.close, 2),
-                "contributions": {f: round(getattr(r, f), 4) for f in FACTORS},
-            }
-            for d, r in zip(log.index, log.itertuples(), strict=True)
-        ],
-        "trades": [asdict(t) for t in result.trades],
-    }
+    return plain(
+        {
+            "period": {"key": period, "start": start, "end": end, "label": label},
+            "config": asdict(cfg),
+            "stats": stats,
+            "sharpe_interval": [low, high],
+            "comparison": comparison,
+            "what_ifs": what_if_rows,
+            "factor_correlation": factors.loc[start:end].corr(method="spearman").round(2).to_dict(),
+            "monthly": [
+                {
+                    "month": m.strftime("%Y-%m"),
+                    "ret": r,
+                    "hit_target": bool(r >= cfg.monthly_target),
+                }
+                for m, r in monthly.items()
+            ],
+            "yearly": [
+                {"year": int(y.year), "ret": r, "benchmark": float(bench_yearly.get(y, 0.0))}
+                for y, r in yearly.items()
+            ],
+            "curve": [
+                {
+                    "date": d.strftime("%Y-%m-%d"),
+                    "equity": round(e, 2),
+                    "benchmark": round(b, 2),
+                    "drawdown": round(x, 5),
+                    "exposure": round(p, 4),
+                }
+                for d, e, b, x, p in zip(
+                    log.index, result.equity, bench, dd, result.exposure, strict=True
+                )
+            ],
+            "decisions": [
+                {
+                    "date": d.strftime("%Y-%m-%d"),
+                    "action": r.action,
+                    "score": round(r.score, 4),
+                    "reason": r.reason,
+                    "close": round(r.close, 2),
+                    "contributions": {f: round(getattr(r, f), 4) for f in FACTORS},
+                }
+                for d, r in zip(log.index, log.itertuples(), strict=True)
+            ],
+            "trades": [asdict(t) for t in result.trades],
+        }
+    )

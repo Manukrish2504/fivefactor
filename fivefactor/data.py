@@ -1,6 +1,7 @@
 """Load the committed CSV snapshots into one daily table, free of look-ahead.
 
-Every column in the returned frame is knowable at the NSE close of that row's date.
+Every column in the returned frame is knowable at the NSE close of that row's date,
+and each day's open is knowable at that day's open.
 Series that are published after the NSE close (USD/INR, Brent, Wikipedia pageviews)
 are shifted by one day before being aligned.
 """
@@ -48,20 +49,26 @@ def _aligned(series: pd.Series, index: pd.DatetimeIndex, lag_days: int) -> pd.Se
 
 
 def clean_bars(etf: pd.DataFrame, index: pd.DataFrame) -> pd.DataFrame:
-    """ETF closing prices, with the day's open/high/low shape taken from the NIFTY 50.
+    """ETF closing prices, with each day's open/high/low rebuilt from the NIFTY 50's moves.
 
     Yahoo's NIFTYBEES open/high/low are full of freak prints: the average overnight
     gap is 1.1% against 0.4% for the index it tracks, and 83 lows sit 3%+ below the
     index's low. Left in, they trigger stops that no real order would have hit. The
-    closes track the index well, so we keep each ETF close and rebuild that day's
-    open/high/low from the index's own open/high/low relative to its close.
+    closes track the index well, so we keep every ETF close and rebuild the rest:
+
+        open[D] = ETF close[D-1] x (index open[D] / index close[D-1])   (same for high, low)
+
+    Only yesterday's ETF close is used, so the open price contains nothing from later
+    in day D. High and low are widened to contain the real close when the ETF's
+    premium to the index moved during the day.
     """
     both = etf.join(index.add_suffix("_idx"), how="inner").dropna(subset=["close", "close_idx"])
-    out = pd.DataFrame(index=both.index)
-    for col in ("open", "high", "low"):
-        out[col] = both["close"] * both[f"{col}_idx"] / both["close_idx"]
+    prev_ratio = (both["close"] / both["close_idx"]).shift(1)
+    out = pd.DataFrame({col: both[f"{col}_idx"] * prev_ratio for col in ("open", "high", "low")})
     out["close"] = both["close"]
-    return out
+    out["high"] = out[["open", "high", "close"]].max(axis=1)
+    out["low"] = out[["open", "low", "close"]].min(axis=1)
+    return out.dropna()
 
 
 def load_market() -> pd.DataFrame:

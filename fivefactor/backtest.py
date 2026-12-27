@@ -76,7 +76,7 @@ def run_backtest(
     for i, day in enumerate(days):
         bar = market.loc[day]
         if i > 0 and day.month != days[i - 1].month:
-            acct.month_start_equity = acct.equity
+            acct.start_month()
         acct.cooloff_left = max(0, acct.cooloff_left - 1)
 
         # 1. OPEN: fill yesterday's decision.
@@ -114,8 +114,7 @@ def run_backtest(
             if forced:
                 action, reason = SELL, forced
             else:
-                tight = risk.target_reached(acct, cfg)
-                stop = risk.trailing_stop(stop, bar["close"], atr.loc[day], tight, cfg)
+                stop = risk.trailing_stop(stop, bar["close"], atr.loc[day], acct.target_locked, cfg)
         elif action == BUY:
             blocked = risk.entry_block_reason(acct, cfg)
             if blocked:

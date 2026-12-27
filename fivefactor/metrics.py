@@ -17,10 +17,10 @@ def summary(equity: pd.Series, start_value: float) -> dict[str, float]:
     """Return and risk statistics for a daily equity curve that began at `start_value`."""
     daily = equity.pct_change()
     daily.iloc[0] = equity.iloc[0] / start_value - 1
-    years = len(equity) / YEAR
+    years = max((equity.index[-1] - equity.index[0]).days, 1) / 365.25  # calendar time
     cagr = (equity.iloc[-1] / start_value) ** (1 / years) - 1
     vol = daily.std() * np.sqrt(YEAR)
-    downside = daily.clip(upper=0).std() * np.sqrt(YEAR)
+    downside = np.sqrt((daily.clip(upper=0) ** 2).mean() * YEAR)  # downside deviation about 0
     max_dd = drawdown(pd.concat([pd.Series([start_value]), equity])).max()
     return {
         "total_return": equity.iloc[-1] / start_value - 1,
@@ -81,6 +81,17 @@ def buy_and_hold(
     bars = market.loc[start:end]
     shares = coins / (bars["open"].iloc[0] * (1 + cost))
     return shares * bars["close"]
+
+
+def constant_exposure(benchmark: pd.Series, start_value: float, exposure: float) -> pd.Series:
+    """Benchmark: hold a fixed share of equity in the ETF, rebalanced daily at no cost.
+
+    Same average exposure as the strategy but no timing, so it shows what the
+    decisions themselves add. Free rebalancing flatters it slightly.
+    """
+    daily = benchmark.pct_change()
+    daily.iloc[0] = benchmark.iloc[0] / start_value - 1
+    return start_value * (1 + exposure * daily).cumprod()
 
 
 def bootstrap_sharpe_interval(

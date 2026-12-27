@@ -25,18 +25,18 @@ class Config:
     w_calm: float = 0.2
     w_macro: float = 0.2
     w_attention: float = 0.2
-    # Thresholds and stop distance are the only tuned values: a 9-trial grid on dev
-    # data only (see tune.py). Buy when the factors are net positive at all; sell only
-    # when they turn clearly negative, so small wobbles do not cause churn.
-    buy_threshold: float = 0.0  # composite score at or above this -> BUY
-    sell_threshold: float = -0.20  # composite score at or below this -> SELL
+    # Thresholds and stop distance come from a 9-trial grid on dev data only (tune.py).
+    # The gap between the two lines stops small wobbles causing churn.
+    buy_threshold: float = 0.05  # composite score at or above this -> BUY
+    sell_threshold: float = -0.15  # composite score at or below this -> SELL
 
     # --- strategy / sizing ---
-    # Planned loss if the initial stop is hit, as a share of equity. Not tuned: 2% is
-    # the middle of the usual 1-3% rule of thumb and gives roughly 80% exposure when in.
+    # Planned loss if the initial stop is hit, as a share of equity. Started at 1%, which
+    # left the system ~20% invested on dev data; raised to 2%, the middle of the usual
+    # 1-3% rule of thumb. A choice made after seeing dev results, not part of the grid.
     risk_per_trade: float = 0.02
     atr_days: int = 14
-    stop_atr: float = 2.5  # initial and trailing stop distance in ATRs
+    stop_atr: float = 3.0  # initial and trailing stop distance in ATRs
     tight_stop_atr: float = 1.5  # trailing distance once the monthly target is reached
     max_exposure: float = 1.0  # never borrow
 
@@ -84,6 +84,8 @@ def with_overrides(base: Config, overrides: dict) -> Config:
             raise ValueError(f"unknown setting: {key}")
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"{key} must be a number")
+        if types[key] in (int, "int") and value != int(value):
+            raise ValueError(f"{key} must be a whole number")
         low, high = _BOUNDS[key]
         if not low <= value <= high:
             raise ValueError(f"{key} must be between {low} and {high}")

@@ -1,0 +1,10 @@
+root:
+  coding-style:
+    description: Module layout, config-only parameters, typing, linting and test rules
+backtest:
+  no-look-ahead:
+    description: Timing and lagging rules that keep future data out of every decision
+  holdout:
+    description: How the unseen holdout period is protected from tuning
+  money-and-risk:
+    description: Paper-money, cost, stop-fill, sizing and risk-limit rules

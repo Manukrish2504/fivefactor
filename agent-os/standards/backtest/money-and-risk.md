@@ -1,0 +1,10 @@
+# Money and risk
+
+- Paper money only, denominated in Dumroo Coins (DC). Nothing in this repo may place a real order.
+- Every fill pays `cost_per_side`. Stops fill at `min(open, stop)`: a stop is a trigger,
+  not a guaranteed price.
+- Position size comes only from `risk.position_size`; it never exceeds `max_exposure` (no borrowing).
+- Limits are checked every day at the close in this order: max total loss, drawdown breaker,
+  monthly loss limit, monthly target. A limit always overrides the factor score.
+- Every decision and every trade carries a written reason.
+- User input from the web UI is validated in `config.with_overrides` and nowhere else.

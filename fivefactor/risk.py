@@ -17,8 +17,15 @@ class Account:
     equity: float
     peak_equity: float  # highest equity since the last breaker reset
     month_start_equity: float
+    target_locked: bool = False  # monthly target was reached; stays set until next month
+    loss_locked: bool = False  # monthly loss limit was reached; stays set until next month
     cooloff_left: int = 0  # trading days still to sit out after a drawdown breaker
     switched_off: bool = False  # max total loss reached; needs a human to restart
+
+    def start_month(self) -> None:
+        """Call on the first trading day of a month: reset the monthly yardstick and locks."""
+        self.month_start_equity = self.equity
+        self.target_locked = self.loss_locked = False
 
     @property
     def month_return(self) -> float:
@@ -42,8 +49,13 @@ def position_size(equity: float, price: float, atr: float, cfg: Config) -> int:
     return max(0, math.floor(min(by_risk, by_cash)))
 
 
-def target_reached(acct: Account, cfg: Config) -> bool:
-    return acct.month_return >= cfg.monthly_target
+def update_month_locks(acct: Account, cfg: Config) -> None:
+    """Latch the monthly target and loss limit. Once tripped they hold until next month,
+    even if equity later drifts back inside the limit."""
+    if acct.month_return >= cfg.monthly_target:
+        acct.target_locked = True
+    if acct.month_return <= -cfg.monthly_loss_limit:
+        acct.loss_locked = True
 
 
 def trailing_stop(current_stop: float, close: float, atr: float, tight: bool, cfg: Config) -> float:
@@ -57,6 +69,7 @@ def trailing_stop(current_stop: float, close: float, atr: float, tight: bool, cf
 
 def forced_exit_reason(acct: Account, cfg: Config) -> str | None:
     """A limit that says 'get flat now', or None. Also updates the account's lockouts."""
+    update_month_locks(acct, cfg)
     if acct.equity <= cfg.starting_coins * (1 - cfg.max_total_loss):
         acct.switched_off = True
         return f"Max total loss of {cfg.max_total_loss:.0%} reached: system switched off"
@@ -67,7 +80,7 @@ def forced_exit_reason(acct: Account, cfg: Config) -> str | None:
             f"Drawdown breaker: {cfg.drawdown_breaker:.0%} below peak, "
             f"flat for {cfg.cooloff_days} days"
         )
-    if acct.month_return <= -cfg.monthly_loss_limit:
+    if acct.loss_locked:
         return f"Monthly loss limit of {cfg.monthly_loss_limit:.0%} reached: flat until next month"
     return None
 
@@ -78,8 +91,8 @@ def entry_block_reason(acct: Account, cfg: Config) -> str | None:
         return "System is switched off after reaching the max total loss"
     if acct.cooloff_left > 0:
         return f"Cooling off after drawdown breaker ({acct.cooloff_left} days left)"
-    if acct.month_return <= -cfg.monthly_loss_limit:
+    if acct.loss_locked:
         return "Monthly loss limit reached: no new trades this month"
-    if target_reached(acct, cfg):
+    if acct.target_locked:
         return f"Monthly target of {cfg.monthly_target:.0%} reached: no new trades this month"
     return None

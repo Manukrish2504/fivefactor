@@ -92,6 +92,47 @@ def attention(m: pd.DataFrame) -> pd.Series:
     return _clip(-surge / (2 * surge.rolling(YEAR).std()))
 
 
+# Short descriptions shown in the UI and the report.
+FACTOR_INFO = {
+    "trend": {
+        "title": "Trend",
+        "question": "Is the long-term direction up?",
+        "input": "NIFTYBEES close vs its 200-day average",
+        "why": "Markets under-react to slow news, so direction persists.",
+        "source": "Faber 2007; Moskowitz, Ooi & Pedersen 2012",
+    },
+    "pullback": {
+        "title": "Pullback",
+        "question": "Has price dipped sharply in the last few days?",
+        "input": "2-day RSI, inverted",
+        "why": "Sharp index dips tend to bounce as liquidity returns.",
+        "source": "Baltussen, van Bekkum & Da 2019",
+    },
+    "calm": {
+        "title": "Calm",
+        "question": "Is the market calm or stressed?",
+        "input": "India VIX rank within its last 252 days",
+        "why": "Volatility clusters: rough days follow rough days. A risk gauge, not a forecast.",
+        "source": "Moreira & Muir 2017; RBI working paper on India VIX",
+    },
+    "macro": {
+        "title": "Macro pressure",
+        "question": "Are the rupee and crude oil easing or squeezing India?",
+        "input": "20-day moves in USD/INR and Brent, volatility-scaled",
+        "why": "India imports ~85% of its oil; a weak rupee goes with foreign outflows.",
+        "source": "Driesprong, Jacobsen & Maat 2008",
+    },
+    "attention": {
+        "title": "Crash attention (our own)",
+        "question": "Are people suddenly reading about crashes on Wikipedia?",
+        "input": "Pageviews of 4 crash/recession articles: last 7 days vs 90-day median",
+        "why": "A surge in fear-reading has preceded falls; retail worry shows up in "
+        "what people look up before it shows up in prices.",
+        "source": "Idea from Moat et al. 2013 (Scientific Reports); built by us from "
+        "the Wikimedia pageviews API",
+    },
+}
+
 _FUNCTIONS = {
     "trend": trend,
     "pullback": pullback,
