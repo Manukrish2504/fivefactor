@@ -4,7 +4,6 @@ These are pure functions of the account state so each rule can be tested on its 
 The backtest (and any future live loop) calls them; it never re-implements them.
 """
 
-import math
 from dataclasses import dataclass
 
 from fivefactor.config import Config
@@ -19,7 +18,7 @@ class Account:
     month_start_equity: float
     target_locked: bool = False  # monthly target was reached; stays set until next month
     loss_locked: bool = False  # monthly loss limit was reached; stays set until next month
-    cooloff_left: int = 0  # trading days still to sit out after a drawdown breaker
+    cooloff_left: int = 0  # trading days still to sit out after a stop-out or breaker
     switched_off: bool = False  # max total loss reached; needs a human to restart
 
     def start_month(self) -> None:
@@ -36,17 +35,16 @@ class Account:
         return 1 - self.equity / self.peak_equity
 
 
-def position_size(equity: float, price: float, atr: float, cfg: Config) -> int:
-    """Shares to buy so that hitting the initial stop loses `risk_per_trade` of equity.
+def exposure_cap(price: float, atr: float, cfg: Config) -> float:
+    """Largest share of equity to hold so that a stop-out loses about `risk_per_trade`.
 
-    Capped so the position never costs more than `max_exposure` of equity (no borrowing).
+    The stop sits `stop_atr` ATRs away, so a position worth X of equity loses
+    X * stop_atr * atr / price if it is hit. Never above `max_exposure` (no borrowing).
     """
     stop_distance = cfg.stop_atr * atr
     if not (stop_distance > 0 and price > 0):  # also catches a not-yet-available (NaN) ATR
-        return 0
-    by_risk = cfg.risk_per_trade * equity / stop_distance
-    by_cash = cfg.max_exposure * equity / (price * (1 + cfg.cost_per_side))
-    return max(0, math.floor(min(by_risk, by_cash)))
+        return 0.0
+    return min(cfg.max_exposure, cfg.risk_per_trade * price / stop_distance)
 
 
 def update_month_locks(acct: Account, cfg: Config) -> None:
@@ -56,15 +54,6 @@ def update_month_locks(acct: Account, cfg: Config) -> None:
         acct.target_locked = True
     if acct.month_return <= -cfg.monthly_loss_limit:
         acct.loss_locked = True
-
-
-def trailing_stop(current_stop: float, close: float, atr: float, tight: bool, cfg: Config) -> float:
-    """Ratchet the stop up behind the price; it never moves down.
-
-    Once the monthly target is reached the stop trails closer, to protect the month.
-    """
-    distance = (cfg.tight_stop_atr if tight else cfg.stop_atr) * atr
-    return max(current_stop, close - distance)
 
 
 def forced_exit_reason(acct: Account, cfg: Config) -> str | None:
@@ -90,7 +79,9 @@ def entry_block_reason(acct: Account, cfg: Config) -> str | None:
     if acct.switched_off:
         return "System is switched off after reaching the max total loss"
     if acct.cooloff_left > 0:
-        return f"Cooling off after drawdown breaker ({acct.cooloff_left} days left)"
+        return (
+            f"Cooling off after a stop-out or the drawdown breaker ({acct.cooloff_left} days left)"
+        )
     if acct.loss_locked:
         return "Monthly loss limit reached: no new trades this month"
     if acct.target_locked:

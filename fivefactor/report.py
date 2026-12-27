@@ -5,6 +5,7 @@ The same report feeds the web UI (as JSON) and docs/BACKTEST_REPORT.md.
 
 import math
 from dataclasses import asdict, replace
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -12,11 +13,14 @@ import pandas as pd
 from fivefactor import metrics
 from fivefactor.backtest import BacktestResult, run_backtest
 from fivefactor.config import DEV_END, DEV_START, FACTORS, HOLDOUT_END, HOLDOUT_START, Config
+from fivefactor.data import load_market
+from fivefactor.factors import compute_factors
 
 PERIODS = {
-    "dev": (DEV_START, DEV_END, "Development (rules were designed here)"),
-    "holdout": (HOLDOUT_START, HOLDOUT_END, "Holdout (never used to choose a rule or a setting)"),
+    "dev": (DEV_START, DEV_END, "Design period (every rule was chosen here)"),
+    "holdout": (HOLDOUT_START, HOLDOUT_END, "Final test (older data, run once)"),
 }
+NO_WIKI = " (no Wikipedia data before 2015)"
 _ROW_KEYS = ("cagr", "sharpe", "max_drawdown", "trades", "exposure", "total_return")
 
 
@@ -59,10 +63,16 @@ def variants(cfg: Config) -> list[tuple[str, str, Config]]:
             "stop trading once the monthly target is hit (version 1 rule)",
             replace(cfg, lock_after_target=True),
         ),
+        ("Risk rules", "no stop-loss", replace(cfg, stop_atr=10.0, risk_per_trade=0.05)),
         (
-            "Risk rules",
-            "risk 3% per trade instead of 2%",
-            replace(cfg, risk_per_trade=0.03),
+            "Decision engine",
+            "act on the raw daily score (no smoothing)",
+            replace(cfg, smooth_days=1),
+        ),
+        (
+            "Decision engine",
+            "all in or all out (no graded size)",
+            replace(cfg, full_score=cfg.out_score + 0.01, rebalance_band=0.5),
         ),
         (
             "Risk rules",
@@ -88,10 +98,19 @@ def _stats(result: BacktestResult, cfg: Config) -> dict:
     return metrics.full_stats(result, cfg.starting_coins, cfg.monthly_target)
 
 
-def build_report(
-    market: pd.DataFrame, factors: pd.DataFrame, cfg: Config, period: str, what_ifs: bool = True
-) -> dict:
+@lru_cache(maxsize=2)
+def period_data(period: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Market table and factor scores for a period. The final test uses the early data."""
+    market = load_market(early=period == "holdout")
+    return market, compute_factors(market)
+
+
+def build_report(cfg: Config, period: str, what_ifs: bool = True) -> dict:
     start, end, label = PERIODS[period]
+    market, factors = period_data(period)
+    no_wiki = period == "holdout"
+    if no_wiki:  # the attention factor has no data there: take it out rather than score it 0
+        cfg = replace(cfg, w_attention=0.0)
     result = run_backtest(market, factors, cfg, start, end)
     stats = _stats(result, cfg)
     bench = metrics.buy_and_hold(market, start, end, cfg.starting_coins, cfg.cost_per_side)
@@ -106,7 +125,7 @@ def build_report(
 
     comparison = [
         _row("5-factor system", stats),
-        _row("Buy and hold NIFTYBEES", {**bench_stats, "exposure": 1.0, "trades": 1}),
+        _row("Buy and hold", {**bench_stats, "exposure": 1.0, "trades": 1}),
         _row(
             "Buy and hold at same exposure",
             {**matched_stats, "exposure": stats["exposure"]},
@@ -116,6 +135,12 @@ def build_report(
     what_if_rows = []
     if what_ifs:
         for group, name, variant in variants(cfg):
+            if no_wiki and "attention" in name:
+                blank = dict.fromkeys(_ROW_KEYS, 0.0)
+                what_if_rows.append(
+                    {"group": group, **_row(name + NO_WIKI, blank), "sharpe_change": 0.0}
+                )
+                continue
             s = _stats(run_backtest(market, factors, variant, start, end), variant)
             what_if_rows.append(
                 {"group": group, **_row(name, s), "sharpe_change": s["sharpe"] - stats["sharpe"]}

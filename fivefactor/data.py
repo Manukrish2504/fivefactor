@@ -14,8 +14,8 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 FEAR_PAGES = ["Stock_market_crash", "Recession", "Bear_market", "Financial_crisis"]
 
 
-def _read(name: str) -> pd.DataFrame:
-    return pd.read_csv(DATA_DIR / f"{name}.csv", index_col="date", parse_dates=True)
+def _read(name: str, folder: Path = DATA_DIR) -> pd.DataFrame:
+    return pd.read_csv(folder / f"{name}.csv", index_col="date", parse_dates=True)
 
 
 def repair_split_glitches(px: pd.DataFrame) -> pd.DataFrame:
@@ -71,15 +71,30 @@ def clean_bars(etf: pd.DataFrame, index: pd.DataFrame) -> pd.DataFrame:
     return out.dropna()
 
 
-def load_market() -> pd.DataFrame:
-    """Daily NIFTYBEES bars plus the raw inputs each factor needs."""
-    etf = repair_split_glitches(_read("niftybees"))
-    etf = etf[etf["volume"] > 0]  # drop non-trading placeholder rows
-    out = clean_bars(etf, _read("nifty"))
+def load_market(early: bool = False) -> pd.DataFrame:
+    """Daily bars for the traded product plus the raw inputs each factor needs.
 
-    out["vix"] = _aligned(_read("indiavix")["close"], out.index, lag_days=0)
-    out["usdinr"] = _aligned(_read("usdinr")["close"], out.index, lag_days=1)
-    out["brent"] = _aligned(_read("brent")["close"], out.index, lag_days=1)
+    Default: NIFTYBEES from July 2015. With `early=True`: September 2007 to June 2015,
+    where the NIFTY 50 index itself stands in for the ETF (Yahoo's ETF history is too
+    patchy that far back) and there are no Wikipedia pageviews (the API starts in
+    July 2015), so the attention factor has no opinion.
+    """
+    if early:
+        folder = DATA_DIR / "early"
+        index = _read("nifty", folder)
+        out = clean_bars(index, index)
+    else:
+        folder = DATA_DIR
+        etf = repair_split_glitches(_read("niftybees"))
+        etf = etf[etf["volume"] > 0]  # drop non-trading placeholder rows
+        out = clean_bars(etf, _read("nifty"))
+
+    out["vix"] = _aligned(_read("indiavix", folder)["close"], out.index, lag_days=0)
+    out["usdinr"] = _aligned(_read("usdinr", folder)["close"], out.index, lag_days=1)
+    out["brent"] = _aligned(_read("brent", folder)["close"], out.index, lag_days=1)
+    if early:
+        out["fear_views_7d"] = out["fear_views_90d"] = float("nan")
+        return out
 
     # Wikipedia: smooth on calendar days (people read on weekends too), then lag two
     # days: a day's count is published some hours after UTC midnight with no guaranteed

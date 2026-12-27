@@ -65,6 +65,7 @@ def full_stats(result: BacktestResult, start_value: float, monthly_target: float
         **summary(result.equity, start_value),
         **trade_stats(result.trades_frame()),
         "exposure": result.exposure.mean(),
+        "orders": int(result.decisions["action"].isin(["BUY", "SELL"]).sum()),
         "months": len(monthly),
         "months_hit_target": int((monthly >= monthly_target).sum()),
         "months_positive": int((monthly > 0).sum()),

@@ -25,14 +25,15 @@ def _headline(r: dict) -> str:
         ["Return per year (CAGR)", _pct(s["cagr"], 2)],
         ["Largest drawdown", _pct(-s["max_drawdown"], 2)],
         ["Sharpe ratio (90% interval)", f"{s['sharpe']:.2f} ({low:.2f} to {high:.2f})"],
-        ["Trades", s["trades"]],
+        ["Trades (first buy to last sale)", s["trades"]],
+        ["Orders (every buy and sell, part-sales included)", s["orders"]],
         ["Win rate", f"{s['win_rate']:.0%}"],
         ["Profit factor (gross wins / gross losses)", f"{s['profit_factor']:.2f}"],
         [
             "Average win / average loss (of equity)",
             f"{_pct(s['avg_win_pct'], 2)} / {_pct(s['avg_loss_pct'], 2)}",
         ],
-        ["Worst trade (plan: -2.0%)", _pct(s["worst_trade_pct"], 2)],
+        [f"Worst trade (plan: {_pct(-cfg['risk_per_trade'], 0)})", _pct(s["worst_trade_pct"], 2)],
         ["Average share of equity invested", f"{s['exposure']:.0%}"],
         ["Trading costs paid", f"{s['total_costs']:,.0f} DC"],
     ]
@@ -106,7 +107,7 @@ def _what_ifs(dev: dict, holdout: dict, group: str) -> str:
         if d["group"] == group:
             rows.append(
                 [
-                    d["name"],
+                    h["name"],
                     _pct(d["cagr"], 2),
                     f"{d['sharpe_change']:+.2f}",
                     _pct(-d["max_drawdown"], 1),
@@ -118,12 +119,12 @@ def _what_ifs(dev: dict, holdout: dict, group: str) -> str:
     return _table(
         [
             "Variant",
-            "Dev return/yr",
-            "Dev Sharpe change",
-            "Dev drawdown",
-            "Holdout return/yr",
-            "Holdout Sharpe change",
-            "Holdout drawdown",
+            "Design return/yr",
+            "Design Sharpe change",
+            "Design drawdown",
+            "Final test return/yr",
+            "Final test Sharpe change",
+            "Final test drawdown",
         ],
         rows,
     )
@@ -133,7 +134,7 @@ def _exits(r: dict) -> str:
     kinds = {
         "Stop-loss": 0,
         "Stop-loss after a gap": 0,
-        "Score fell to the sell line": 0,
+        "Score fell to the out line": 0,
         "Risk limit": 0,
     }
     for t in r["trades"]:
@@ -143,61 +144,41 @@ def _exits(r: dict) -> str:
         elif reason.startswith("Stop-loss"):
             kinds["Stop-loss"] += 1
         elif reason.startswith("Score"):
-            kinds["Score fell to the sell line"] += 1
+            kinds["Score fell to the out line"] += 1
         elif not reason.startswith("End of test"):
             kinds["Risk limit"] += 1
     return _table(["How trades ended", "Count"], [[k, v] for k, v in kinds.items()])
 
 
 def _grid(grid: pd.DataFrame) -> str:
+    stretches = [c.removesuffix(" return") for c in grid.columns if c.endswith(" return")]
     rows = [
-        [
-            f"{g.buy_threshold:+.2f}",
-            f"{g.sell_threshold:+.2f}",
-            f"{g.risk_per_trade:.0%}",
-            _pct(-g.monthly_loss_limit, 0),
-            _pct(g.train_cagr, 2),
-            f"{g.train_sharpe:.2f}",
-            _pct(g.val_cagr, 2),
-            f"{g.val_sharpe:.2f}",
-        ]
-        for g in grid.itertuples()
+        [g["change"]] + [f"{_pct(g[f'{s} return'], 1)} / {g[f'{s} sharpe']:.2f}" for s in stretches]
+        for _, g in grid.iterrows()
     ]
     return _table(
-        [
-            "Buy line",
-            "Sell line",
-            "Risk per trade",
-            "Monthly loss limit",
-            "Train return/yr",
-            "Train Sharpe",
-            "Validation return/yr",
-            "Validation Sharpe",
-        ],
-        rows,
+        ["One change from the default"] + [f"{s}: return/yr / Sharpe" for s in stretches], rows
     )
 
 
 # History, typed in by hand: earlier runs cannot be regenerated from the current code.
-HOLDOUT_RUNS = [
-    [
-        "1",
-        "Version 1 (commit e4c514b)",
-        "+5.03%",
-        "A review found a look-ahead in the opening price and a monthly lock that did not "
-        "latch. Result discarded.",
-    ],
-    [
-        "2",
-        "Version 1, bugs fixed (c0766bc)",
-        "+0.38%",
-        "Honest result for version 1. It sat in cash 61% of the time while the index rose.",
-    ],
+TEST_RUNS = [
+    ["1", "Version 1", "2023 to 2026", "+5.03%", "Inflated by two bugs a review found. Discarded."],
+    ["2", "Version 1, bugs fixed", "2023 to 2026", "+0.38%", "In cash 61% of the time."],
     [
         "3",
-        "Version 2 (this report)",
+        "Version 2: lower buy and sell lines, no target lock",
+        "2023 to 2026",
+        "+1.61%",
+        "Still whipsawed by its trailing stop. After three looks, 2023 to 2026 was no longer "
+        "a fair test, so it became design data.",
+    ],
+    [
+        "4",
+        "Version 3 (this report)",
+        "2009 to 2015",
         "see Summary",
-        "Redesigned on development data only: lower buy and sell lines, no target lock.",
+        "Older data, downloaded after version 3 was committed, run once.",
     ],
 ]
 
@@ -240,10 +221,13 @@ def render_report(dev: dict, holdout: dict, grid: pd.DataFrame) -> str:
     else:
         verdict = "The decisions did not add return over simply holding that exposure."
     summary_rows = [
-        [c["name"], _pct(c["cagr"], 2), _pct(-c["max_drawdown"], 2)] for c in holdout["comparison"]
+        [c["name"], _pct(c["cagr"], 2), _pct(-c["max_drawdown"], 2), f"{c['sharpe']:.2f}"]
+        for c in holdout["comparison"]
     ]
-    summary = _table(["Holdout, 2023 to 2026", "Return per year", "Largest drawdown"], summary_rows)
-    cfg = holdout["config"]
+    summary = _table(
+        ["Final test, 2009 to 2015", "Return per year", "Largest drawdown", "Sharpe"], summary_rows
+    )
+    cfg = dev["config"]
     return f"""# Backtest report
 
 Generated by `uv run python -m fivefactor report`. Do not edit by hand.
@@ -253,29 +237,37 @@ Generated by `uv run python -m fivefactor report`. Do not edit by hand.
 - Costs: {cfg["cost_per_side"] * 1e4:.1f} bps per side, charged on every fill.
 - Timing: decide at the close, fill at the next open. A stop fills at the stop price, or at
   the open if the market gaps past it. Limits are checked at the close, so a gap can overshoot them.
+- Design period: {dev["period"]["start"]} to {dev["period"]["end"]}. Every rule and setting was
+  chosen here, so its results flatter the system.
+- Final test: {holdout["period"]["start"]} to {holdout["period"]["end"]}. This older data was
+  downloaded only after the rules were committed, and run once. Two things differ from the design
+  period and both are forced by the data: the NIFTY 50 index itself stands in for the ETF, and the
+  Wikipedia factor is switched off because pageview data starts in July 2015. So the final test
+  is a test of four factors, not five.
 
 ## Summary
 
 {summary}
 
-- **Return.** The system returned {_pct(h["cagr"], 2)} a year on the holdout, against
+- **Return.** The system returned {_pct(h["cagr"], 2)} a year on the final test, against
   {_pct(bh["cagr"], 2)} for buy and hold and {_pct(matched["cagr"], 2)} for buy and hold at the
   same {h["exposure"]:.0%} exposure. {verdict}
-- **Development against holdout.** Development gave {_pct(d["cagr"], 2)} a year with a
-  {_pct(-d["max_drawdown"], 2)} drawdown. The holdout gave {_pct(h["cagr"], 2)} with
+- **Design period against final test.** The design period gave {_pct(d["cagr"], 2)} a year with a
+  {_pct(-d["max_drawdown"], 2)} drawdown. The final test gave {_pct(h["cagr"], 2)} with
   {_pct(-h["max_drawdown"], 2)}.
 - **Monthly target of {_pct(cfg["monthly_target"], 0)}.** Reached in {h["months_hit_target"]} of
-  {h["months"]} holdout months. The average month was {_pct(h["avg_month"], 2)}.
-- **Uncertainty.** The 90% interval for the holdout Sharpe ratio runs from
-  {holdout["sharpe_interval"][0]:.2f} to {holdout["sharpe_interval"][1]:.2f}. Four years is too
+  {h["months"]} final-test months. The average month was {_pct(h["avg_month"], 2)}.
+- **Uncertainty.** The 90% interval for the final-test Sharpe ratio runs from
+  {holdout["sharpe_interval"][0]:.2f} to {holdout["sharpe_interval"][1]:.2f}. Six years is too
   short to separate skill from luck.
 
-{_period_section("Holdout (never used to choose a rule or a setting)", holdout)}
-{_period_section("Development (rules were designed here)", dev)}
-## Did each factor help?
+{_period_section("Final test (older data, run once)", holdout)}
+{_period_section("Design period (every rule was chosen here)", dev)}
+## Did each piece help?
 
 Each row re-runs the backtest with one thing changed. "Sharpe change" is the variant's Sharpe
 minus the full system's. For "without X" rows, a negative number means the factor helped.
+Rows marked "no Wikipedia data" could not be run on the final test and show zeros there.
 
 ### Leave one factor out
 
@@ -285,6 +277,10 @@ minus the full system's. For "without X" rows, a negative number means the facto
 
 {_what_ifs(dev, holdout, "One factor alone")}
 
+### Decision engine
+
+{_what_ifs(dev, holdout, "Decision engine")}
+
 ### Risk rules
 
 {_what_ifs(dev, holdout, "Risk rules")}
@@ -293,17 +289,17 @@ minus the full system's. For "without X" rows, a negative number means the facto
 
 {_what_ifs(dev, holdout, "Trading costs")}
 
-## The parameter search (development data only)
+## Sensitivity (design period only)
 
-Twelve settings were tried, on train (2016-07 to 2020-12) and validation (2021 to 2022). The
-rule, the same one version 1 used, was to take the best train Sharpe. The holdout was not used.
+The defaults were written down first. Each row changes one setting and re-runs three stretches
+of the design period. No setting was changed because of this table; it is here to show that
+the result does not depend on one exact value.
 
 {_grid(grid)}
 
-## Every holdout run so far
+## Every test run so far
 
-The holdout is only a fair test the first time. It has been run three times, so read the
-current figure with that in mind.
+A test is only fair the first time. This is the full history.
 
-{_table(["Run", "Rules", "Holdout return per year", "What happened next"], HOLDOUT_RUNS)}
+{_table(["Run", "Rules", "Test data", "Return per year", "What happened next"], TEST_RUNS)}
 """

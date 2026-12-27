@@ -31,12 +31,12 @@ WIKI_URL = (
 )
 
 
-def fetch_prices() -> None:
+def fetch_prices(start: str = START, end: str = END, folder: Path = DATA_DIR) -> None:
     for name, ticker in TICKERS.items():
-        df = yf.download(ticker, start=START, end=END, auto_adjust=False, progress=False)
+        df = yf.download(ticker, start=start, end=end, auto_adjust=False, progress=False)
         df.columns = [c[0].lower().replace(" ", "_") for c in df.columns]
         df.index.name = "date"
-        df.to_csv(DATA_DIR / f"{name}.csv", float_format="%.4f")
+        df.to_csv(folder / f"{name}.csv", float_format="%.4f")
         print(f"{name}: {len(df)} rows {df.index.min().date()} -> {df.index.max().date()}")
 
 
@@ -66,3 +66,7 @@ if __name__ == "__main__":
     DATA_DIR.mkdir(exist_ok=True)
     fetch_prices()
     fetch_wiki()
+    # Older data for the final test (see data.load_market). Only the index, VIX, rupee
+    # and Brent files are used from it; there are no Wikipedia pageviews that far back.
+    (DATA_DIR / "early").mkdir(exist_ok=True)
+    fetch_prices("2007-01-01", START, DATA_DIR / "early")

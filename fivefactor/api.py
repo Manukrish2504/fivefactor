@@ -8,7 +8,6 @@ from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
 
-import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -16,23 +15,16 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt
 
 from fivefactor.config import Config, with_overrides
-from fivefactor.data import load_market
-from fivefactor.factors import FACTOR_INFO, compute_factors
-from fivefactor.report import PERIODS, build_report, plain
+from fivefactor.factors import FACTOR_INFO
+from fivefactor.report import PERIODS, build_report, period_data, plain
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="Five-Factor Trading Decision System", docs_url="/api/docs", redoc_url=None)
 
 
-@lru_cache(maxsize=1)
-def _data() -> tuple[pd.DataFrame, pd.DataFrame]:
-    market = load_market()
-    return market, compute_factors(market)
-
-
 @lru_cache(maxsize=2)
 def _default_report(period: str) -> dict:
-    return build_report(*_data(), Config(), period)
+    return build_report(Config(), period)
 
 
 class SimulateRequest(BaseModel):
@@ -72,23 +64,23 @@ def report(period: str) -> dict:
 
 @app.post("/api/simulate")
 def simulate(req: SimulateRequest) -> dict:
-    """Re-run the backtest with changed settings - on DEVELOPMENT data only.
+    """Re-run the backtest with changed settings - on the DESIGN period only.
 
-    The holdout is deliberately not available here: once you tune settings against
+    The final test is deliberately not available here: once you tune settings against
     it, it stops being an honest test.
     """
     try:
         cfg = with_overrides(Config(), req.overrides)
     except ValueError as err:
         raise HTTPException(422, str(err)) from err
-    return build_report(*_data(), cfg, "dev", what_ifs=False)
+    return build_report(cfg, "dev", what_ifs=False)
 
 
 @app.get("/api/today")
 def today() -> dict:
     """The system's decision at the most recent close in the data, with its inputs."""
-    market, factors = _data()
-    last = _default_report("holdout")["decisions"][-1]
+    market, factors = period_data("dev")
+    last = _default_report("dev")["decisions"][-1]
     row = market.iloc[-1]
     return plain(
         {

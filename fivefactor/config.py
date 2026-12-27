@@ -4,12 +4,14 @@ from dataclasses import dataclass, fields, replace
 
 FACTORS = ("trend", "pullback", "calm", "macro", "attention")
 
-# Data periods. The holdout was not looked at while the rules below were chosen.
+# Data periods.
+# DEV: every rule and setting was designed here, and all of it has been looked at.
+# HOLDOUT: older data, downloaded only after the rules were frozen and run once.
 WARMUP_START = "2015-07-01"  # indicators need ~1 year of history before the first trade
 DEV_START = "2016-07-01"
-DEV_END = "2022-12-31"
-HOLDOUT_START = "2023-01-01"
-HOLDOUT_END = "2026-12-24"
+DEV_END = "2026-12-24"
+HOLDOUT_START = "2009-04-01"  # India VIX history starts March 2008, plus one year of warm-up
+HOLDOUT_END = "2015-06-30"
 
 
 @dataclass(frozen=True)
@@ -25,28 +27,36 @@ class Config:
     w_calm: float = 0.2
     w_macro: float = 0.2
     w_attention: float = 0.2
-    # Both lines sit below zero on purpose. The index drifts up over time, so being out
-    # of it is the position that needs evidence: own it unless the factors are clearly
-    # negative. (Version 1 asked for positive evidence to buy and sat in cash half the
-    # time.) The exact values come from a 12-trial grid on dev data only (tune.py).
-    # The gap between the two lines stops small wobbles causing churn.
-    buy_threshold: float = -0.10  # composite score at or above this -> BUY
-    sell_threshold: float = -0.30  # composite score at or below this -> SELL
+    # The score is smoothed over about two weeks before it is used: acting on every
+    # daily wobble was the main source of losing round trips in versions 1 and 2.
+    smooth_days: int = 10
+    # Position size is graded, not all-or-nothing. At or below `out_score` the system
+    # holds nothing; at or above `full_score` it holds as much as the risk rule allows;
+    # in between, pro rata. The index drifts up over time, so the scale is centred
+    # below zero: being out is the position that needs evidence.
+    full_score: float = 0.10
+    out_score: float = -0.30
+    # Only trade when the wanted position differs from the held one by more than this
+    # share of equity. Stops small score moves turning into costs.
+    rebalance_band: float = 0.20
 
     # --- strategy / sizing ---
-    # Planned loss if the initial stop is hit, as a share of equity. 2% or 3% was part
-    # of the grid; 2% had the better train Sharpe.
-    risk_per_trade: float = 0.02
+    # Planned loss if the stop is hit with a full position, as a share of equity. With a
+    # 3 ATR stop this caps the position near 90% of equity in calm markets and
+    # shrinks it when the market gets rough.
+    risk_per_trade: float = 0.03
     atr_days: int = 14
-    stop_atr: float = 3.0  # initial and trailing stop distance in ATRs
-    tight_stop_atr: float = 1.5  # trailing distance after a target lock (see below)
+    # The stop sits this many ATRs under the first buy price and does not move. A stop
+    # that trailed the price up was tried and dropped: it sold into dips that recovered.
+    stop_atr: float = 3.0
+    reentry_wait_days: int = 5  # trading days to sit out after a stop-out
     max_exposure: float = 1.0  # never borrow
 
     # --- targets and limits ---
     monthly_target: float = 0.01  # +1% of month-start equity: the yardstick for a month
     # Version 1 stopped trading for the rest of a month once the target was reached.
     # On dev data that cost about 2% a year (it sat out the best months), so it is off.
-    # Set True to get the old rule back: no new trades that month and a tighter stop.
+    # Set True to get the old rule back: no buying for the rest of that month.
     lock_after_target: bool = False
     monthly_loss_limit: float = 0.04  # -4% in a month: go flat until the next month
     drawdown_breaker: float = 0.12  # -12% from peak equity: go flat and cool off
@@ -65,12 +75,14 @@ class Config:
 _BOUNDS: dict[str, tuple[float, float]] = {
     "starting_coins": (1_000, 1e9),
     **{f"w_{name}": (0.0, 1.0) for name in FACTORS},
-    "buy_threshold": (-1.0, 1.0),
-    "sell_threshold": (-1.0, 1.0),
+    "smooth_days": (1, 60),
+    "full_score": (-1.0, 1.0),
+    "out_score": (-1.0, 1.0),
+    "rebalance_band": (0.0, 1.0),
     "risk_per_trade": (0.001, 0.05),
     "atr_days": (2, 100),
     "stop_atr": (0.5, 10.0),
-    "tight_stop_atr": (0.5, 10.0),
+    "reentry_wait_days": (0, 60),
     "max_exposure": (0.0, 1.0),
     "monthly_target": (0.0, 1.0),
     "monthly_loss_limit": (0.001, 1.0),
@@ -97,8 +109,8 @@ def with_overrides(base: Config, overrides: dict) -> Config:
             raise ValueError(f"{key} must be between {low} and {high}")
         clean[key] = int(value) if types[key] in (int, "int") else float(value)
     cfg = replace(base, **clean)
-    if cfg.sell_threshold >= cfg.buy_threshold:
-        raise ValueError("sell_threshold must be below buy_threshold")
+    if cfg.out_score >= cfg.full_score:
+        raise ValueError("out_score must be below full_score")
     if sum(cfg.weights().values()) <= 0:
         raise ValueError("at least one factor weight must be positive")
     return cfg

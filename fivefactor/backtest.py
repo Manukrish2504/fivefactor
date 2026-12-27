@@ -2,12 +2,14 @@
 
 Timing, the same every day, chosen so the system never acts on information it
 could not have had:
-  1. OPEN   - fill the order decided at yesterday's close, at today's open price.
-  2. DAY    - if the low touches the stop, sell at the stop price, or at the open
-              if the market gapped below it (a stop is a trigger, not a guaranteed price).
+  1. OPEN   - move the position to the size decided at yesterday's close, at today's open.
+  2. DAY    - if the low touches the stop, sell everything at the stop price, or at the
+              open if the market gapped below it (a stop is a trigger, not a guaranteed price).
   3. CLOSE  - mark the account, apply risk limits, compute today's decision.
               That decision is filled at tomorrow's open.
 Costs are charged on every fill by worsening the fill price by `cost_per_side`.
+A "trade" runs from the first buy to the sale of the last share; buys and part-sales in
+between change its size, and its entry price is the average paid.
 """
 
 from dataclasses import asdict, dataclass
@@ -16,15 +18,15 @@ import pandas as pd
 
 from fivefactor import risk
 from fivefactor.config import Config
-from fivefactor.engine import BUY, SELL, STAY_OUT, decide
+from fivefactor.engine import BUY, HOLD, SELL, STAY_OUT, decide, smoothed
 from fivefactor.factors import atr as compute_atr
 
 
 @dataclass
 class Trade:
     entry_date: str
-    entry_price: float
-    shares: int
+    entry_price: float  # average price paid, costs included
+    shares: int  # the most shares held at any time during the trade
     entry_reason: str
     initial_stop: float
     exit_date: str = ""
@@ -52,26 +54,44 @@ def run_backtest(
 ) -> BacktestResult:
     """Simulate trading from `start` to `end` (inclusive) starting with all cash."""
     atr = compute_atr(market, cfg.atr_days)
+    scores = smoothed(factors, cfg)
     days = market.loc[start:end].index
     cash, shares, stop = cfg.starting_coins, 0, 0.0
     acct = risk.Account(cfg.starting_coins, cfg.starting_coins, cfg.starting_coins)
     trade: Trade | None = None
     entry_equity = entry_index = 0
-    pending: tuple[str, str] | None = None  # (BUY or SELL, reason) to fill at the next open
+    pending: tuple[float, str] | None = None  # (wanted exposure, reason) for the next open
     trades: list[Trade] = []
     rows = []
 
-    def sell(i: int, raw_price: float, reason: str) -> None:
+    def buy(i: int, qty: int, raw_price: float, reason: str) -> None:
+        nonlocal cash, shares, trade, stop, entry_equity, entry_index
+        price = raw_price * (1 + cfg.cost_per_side)
+        if trade is None:
+            stop = raw_price - cfg.stop_atr * atr.loc[days[i - 1]]  # ATR known at the decision
+            entry_equity, entry_index = acct.equity, i
+            trade = Trade(str(days[i].date()), price, 0, reason, stop)
+        trade.entry_price = (shares * trade.entry_price + qty * price) / (shares + qty)
+        trade.costs += qty * raw_price * cfg.cost_per_side
+        shares, cash = shares + qty, cash - qty * price
+        trade.shares = max(trade.shares, shares)
+
+    def sell(i: int, qty: int, raw_price: float, reason: str) -> None:
         nonlocal cash, shares, trade
         price = raw_price * (1 - cfg.cost_per_side)
-        cash += shares * price
-        trade.costs += shares * raw_price * cfg.cost_per_side
-        trade.exit_date, trade.exit_price, trade.exit_reason = str(days[i].date()), price, reason
-        trade.pnl = shares * (price - trade.entry_price)
-        trade.pnl_pct_equity = trade.pnl / entry_equity
-        trade.days_held = i - entry_index
-        trades.append(trade)
-        shares, trade = 0, None
+        shares, cash = shares - qty, cash + qty * price
+        trade.costs += qty * raw_price * cfg.cost_per_side
+        trade.pnl += qty * (price - trade.entry_price)
+        if shares == 0:
+            trade.exit_date, trade.exit_price, trade.exit_reason = (
+                str(days[i].date()),
+                price,
+                reason,
+            )
+            trade.pnl_pct_equity = trade.pnl / entry_equity
+            trade.days_held = i - entry_index
+            trades.append(trade)
+            trade = None
 
     for i, day in enumerate(days):
         bar = market.loc[day]
@@ -79,48 +99,45 @@ def run_backtest(
             acct.start_month()
         acct.cooloff_left = max(0, acct.cooloff_left - 1)
 
-        # 1. OPEN: fill yesterday's decision.
-        if pending and pending[0] == BUY and shares == 0:
-            known_atr = atr.loc[days[i - 1]]  # sized with what was known at the decision
-            qty = risk.position_size(acct.equity, bar["open"], known_atr, cfg)
-            if qty > 0:
-                price = bar["open"] * (1 + cfg.cost_per_side)
-                shares, cash = qty, cash - qty * price
-                stop = bar["open"] - cfg.stop_atr * known_atr
-                entry_equity, entry_index = acct.equity, i
-                trade = Trade(str(day.date()), price, qty, pending[1], stop)
-                trade.costs = qty * bar["open"] * cfg.cost_per_side
-        elif pending and pending[0] == SELL and shares > 0:
-            sell(i, bar["open"], pending[1])
+        # 1. OPEN: move to the position size decided yesterday.
+        if pending:
+            wanted_exposure, reason = pending
+            equity_at_open = cash + shares * bar["open"]
+            wanted = int(wanted_exposure * equity_at_open / (bar["open"] * (1 + cfg.cost_per_side)))
+            if wanted > shares:
+                buy(i, wanted - shares, bar["open"], reason)
+            elif wanted < shares:
+                sell(i, shares - wanted, bar["open"], reason)
         pending = None
 
-        # 2. DAY: stop-loss.
+        # 2. DAY: stop-loss on the whole position.
         if shares > 0 and bar["low"] <= stop:
             gapped = bar["open"] < stop
             sell(
                 i,
+                shares,
                 min(bar["open"], stop),
                 "Stop-loss hit" + (" (gapped below stop)" if gapped else ""),
             )
+            acct.cooloff_left = max(acct.cooloff_left, cfg.reentry_wait_days)
 
         # 3. CLOSE: mark, apply limits, decide.
         acct.equity = cash + shares * bar["close"]
         acct.peak_equity = max(acct.peak_equity, acct.equity)
-        decision = decide(factors.loc[day].to_dict(), cfg, in_position=shares > 0)
-        action, reason = decision.action, decision.reason
+        exposure = shares * bar["close"] / acct.equity
+        cap = risk.exposure_cap(bar["close"], atr.loc[day], cfg)
+        decision = decide(scores.loc[day].to_dict(), cfg, exposure, cap)
+        action, target, reason = decision.action, decision.target, decision.reason
 
         forced = risk.forced_exit_reason(acct, cfg)
-        if shares > 0:
-            if forced:
-                action, reason = SELL, forced
-            else:
-                stop = risk.trailing_stop(stop, bar["close"], atr.loc[day], acct.target_locked, cfg)
-        elif action == BUY:
+        if shares > 0 and forced:
+            action, target, reason = SELL, 0.0, forced
+        if action == BUY:
             blocked = risk.entry_block_reason(acct, cfg)
             if blocked:
-                action, reason = STAY_OUT, blocked
+                action, reason = (HOLD if shares > 0 else STAY_OUT), blocked
         if action in (BUY, SELL):
-            pending = (action, reason)
+            pending = (target, reason)
 
         rows.append(
             {
@@ -129,7 +146,7 @@ def run_backtest(
                 "score": decision.score,
                 "reason": reason,
                 "equity": acct.equity,
-                "exposure": shares * bar["close"] / acct.equity,
+                "exposure": exposure,
                 "close": bar["close"],
                 "stop": stop if shares > 0 else None,
                 **decision.contributions,
@@ -137,7 +154,7 @@ def run_backtest(
         )
 
     if shares > 0:  # close the books so open profit is counted after costs
-        sell(len(days) - 1, market.loc[days[-1], "close"], "End of test period")
+        sell(len(days) - 1, shares, market.loc[days[-1], "close"], "End of test period")
         rows[-1]["equity"] = cash
         rows[-1]["exposure"] = 0.0
 

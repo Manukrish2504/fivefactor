@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+import pandas as pd
+
 from fivefactor.config import FACTORS, Config
 
 BUY, SELL, HOLD, STAY_OUT = "BUY", "SELL", "HOLD", "STAY OUT"
@@ -19,6 +21,7 @@ _PHRASES = {
 @dataclass(frozen=True)
 class Decision:
     action: str  # BUY, SELL, HOLD or STAY OUT
+    target: float  # share of equity the system wants invested, 0 to 1
     score: float  # weighted composite in [-1, +1]
     contributions: dict[str, float]  # weight x score per factor; sums to `score`
     reason: str
@@ -43,19 +46,35 @@ def _explain(parts: dict[str, float]) -> str:
     return "; ".join(bits) or "no factor has a view"
 
 
-def decide(scores: dict[str, float], cfg: Config, in_position: bool) -> Decision:
-    """Turn today's factor scores into BUY / SELL / HOLD / STAY OUT.
+def smoothed(factors: pd.DataFrame, cfg: Config) -> pd.DataFrame:
+    """Factor scores averaged over roughly `smooth_days`, using past days only."""
+    return factors.ewm(span=cfg.smooth_days).mean()
 
-    Flat:  BUY when the score reaches `buy_threshold`, otherwise STAY OUT.
-    Long:  SELL when the score falls to `sell_threshold`, otherwise HOLD.
-    The gap between the two thresholds stops the system flip-flopping on small moves.
+
+def target_exposure(score: float, cfg: Config) -> float:
+    """Share of equity to hold for a score: 0 at `out_score`, rising to full at `full_score`."""
+    ramp = (score - cfg.out_score) / (cfg.full_score - cfg.out_score)
+    return cfg.max_exposure * min(1.0, max(0.0, ramp))
+
+
+def decide(scores: dict[str, float], cfg: Config, exposure: float, size_cap: float) -> Decision:
+    """Turn today's (smoothed) factor scores into BUY / SELL / HOLD / STAY OUT.
+
+    `exposure` is the share of equity held now; `size_cap` is the most the risk rule
+    allows (see risk.exposure_cap). The wanted position is the smaller of the cap and
+    what the score asks for. Nothing happens unless wanted and held differ by more
+    than `rebalance_band`, except that a score at the out line always sells everything.
     """
     score, parts = composite(scores, cfg)
+    target = min(target_exposure(score, cfg), size_cap)
     why = _explain(parts)
-    if in_position:
-        if score <= cfg.sell_threshold:
-            return Decision(SELL, score, parts, f"Score {score:+.2f} fell to the sell line: {why}")
-        return Decision(HOLD, score, parts, f"Score {score:+.2f} is above the sell line: {why}")
-    if score >= cfg.buy_threshold:
-        return Decision(BUY, score, parts, f"Score {score:+.2f} reached the buy line: {why}")
-    return Decision(STAY_OUT, score, parts, f"Score {score:+.2f} is below the buy line: {why}")
+    wants = f"Score {score:+.2f} asks for {target:.0%} invested, now {exposure:.0%}"
+    if exposure > 0 and target == 0:
+        return Decision(SELL, 0.0, score, parts, f"{wants}: sell everything. {why}")
+    if target - exposure > cfg.rebalance_band:
+        return Decision(BUY, target, score, parts, f"{wants}: buy. {why}")
+    if exposure - target > cfg.rebalance_band:
+        return Decision(SELL, target, score, parts, f"{wants}: sell some. {why}")
+    if exposure > 0:
+        return Decision(HOLD, exposure, score, parts, f"{wants}: close enough, hold. {why}")
+    return Decision(STAY_OUT, 0.0, score, parts, f"{wants}: stay out. {why}")

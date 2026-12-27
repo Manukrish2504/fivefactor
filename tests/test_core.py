@@ -10,7 +10,7 @@ from fivefactor import risk
 from fivefactor.backtest import run_backtest
 from fivefactor.config import FACTORS, Config, with_overrides
 from fivefactor.data import load_market, repair_split_glitches
-from fivefactor.engine import BUY, HOLD, SELL, STAY_OUT, decide
+from fivefactor.engine import BUY, HOLD, SELL, STAY_OUT, decide, smoothed, target_exposure
 from fivefactor.factors import compute_factors
 
 CFG = Config()
@@ -60,18 +60,29 @@ def test_factor_scores_are_bounded():
 # ---------- decision engine ----------
 
 
-def test_decisions_follow_thresholds():
-    cfg = replace(CFG, buy_threshold=0.1, sell_threshold=-0.1)
-    assert decide(scores(0.5), cfg, in_position=False).action == BUY
-    assert decide(scores(0.05), cfg, in_position=False).action == STAY_OUT
-    assert decide(scores(0.05), cfg, in_position=True).action == HOLD
-    assert decide(scores(-0.5), cfg, in_position=True).action == SELL
-    assert decide(scores(-0.5), cfg, in_position=False).action == STAY_OUT  # long/flat only
+def test_position_size_is_graded_by_the_score():
+    cfg = replace(CFG, full_score=0.2, out_score=-0.2, rebalance_band=0.1)
+    assert target_exposure(0.5, cfg) == 1.0
+    assert target_exposure(0.0, cfg) == pytest.approx(0.5)
+    assert target_exposure(-0.5, cfg) == 0.0
+    assert decide(scores(0.5), cfg, exposure=0.0, size_cap=1.0).action == BUY
+    assert decide(scores(0.0), cfg, exposure=0.45, size_cap=1.0).action == HOLD  # inside the band
+    assert decide(scores(0.0), cfg, exposure=0.9, size_cap=1.0).target == pytest.approx(0.5)
+    assert decide(scores(0.0), cfg, exposure=0.9, size_cap=1.0).action == SELL  # sell some
+    assert decide(scores(-0.5), cfg, exposure=0.05, size_cap=1.0).action == SELL  # always exits
+    assert decide(scores(-0.5), cfg, exposure=0.0, size_cap=1.0).action == STAY_OUT  # never short
+    assert decide(scores(0.5), cfg, exposure=0.0, size_cap=0.6).target == 0.6  # risk cap wins
+
+
+def test_smoothing_uses_only_the_past():
+    f = pd.DataFrame({"trend": [0.0, 0.0, 1.0, 1.0]})
+    s = smoothed(f, replace(CFG, smooth_days=3))["trend"]
+    assert s.iloc[1] == 0.0 and 0 < s.iloc[2] < s.iloc[3] < 1
 
 
 def test_contributions_add_up_to_the_score_and_are_explained():
     s = {"trend": 1.0, "pullback": -0.5, "calm": 0.2, "macro": 0.0, "attention": -1.0}
-    d = decide(s, CFG, in_position=False)
+    d = decide(s, CFG, exposure=0.0, size_cap=1.0)
     assert d.score == pytest.approx(sum(d.contributions.values()))
     assert d.score == pytest.approx(np.mean(list(s.values())))
     assert "200-day average" in d.reason and "Wikipedia" in d.reason
@@ -80,30 +91,24 @@ def test_contributions_add_up_to_the_score_and_are_explained():
 def test_zero_weight_removes_a_factor():
     cfg = replace(CFG, w_attention=0.0)
     s = {**scores(0.4), "attention": -1.0}
-    assert decide(s, cfg, in_position=False).score == pytest.approx(0.4)
+    assert decide(s, cfg, exposure=0.0, size_cap=1.0).score == pytest.approx(0.4)
 
 
 # ---------- risk rules ----------
 
 
 def test_position_size_risks_the_planned_amount():
-    qty = risk.position_size(equity=1_000_000, price=100, atr=1.0, cfg=CFG)
-    planned_loss = qty * CFG.stop_atr * 1.0
-    assert planned_loss == pytest.approx(CFG.risk_per_trade * 1_000_000, rel=0.001)
+    cap = risk.exposure_cap(price=100, atr=1.5, cfg=CFG)
+    loss_if_stopped = cap * CFG.stop_atr * 1.5 / 100  # share of equity lost at the stop
+    assert loss_if_stopped == pytest.approx(CFG.risk_per_trade)
 
 
 def test_position_size_never_borrows():
-    qty = risk.position_size(equity=1_000_000, price=100, atr=0.01, cfg=CFG)  # tiny stop
-    assert qty * 100 * (1 + CFG.cost_per_side) <= 1_000_000
+    assert risk.exposure_cap(price=100, atr=0.01, cfg=CFG) == CFG.max_exposure  # tiny stop
+    assert risk.exposure_cap(price=100, atr=float("nan"), cfg=CFG) == 0.0  # no ATR yet
 
 
 LOCKING = replace(CFG, lock_after_target=True)  # the optional version 1 target rule
-
-
-def test_trailing_stop_only_moves_up():
-    assert risk.trailing_stop(95.0, close=100.0, atr=1.0, tight=False, cfg=CFG) == 97.0
-    assert risk.trailing_stop(95.0, close=90.0, atr=1.0, tight=False, cfg=CFG) == 95.0
-    assert risk.trailing_stop(95.0, close=100.0, atr=1.0, tight=True, cfg=CFG) == 98.5
 
 
 def test_limits_block_new_trades():
@@ -178,7 +183,7 @@ def toy_factors(market, values):
     return pd.DataFrame({f: values for f in FACTORS}, index=market.index, dtype=float)
 
 
-TOY = replace(CFG, atr_days=2, monthly_target=1.0, cost_per_side=0.001)
+TOY = replace(CFG, atr_days=2, smooth_days=1, monthly_target=1.0, cost_per_side=0.001)
 
 
 def test_order_fills_at_next_open_with_costs():
@@ -235,3 +240,10 @@ def test_overrides_are_validated():
     ):
         with pytest.raises(ValueError):
             with_overrides(CFG, bad)
+
+
+def test_early_data_has_clean_bars_and_no_attention_score():
+    market = load_market(early=True)
+    assert market["close"].pct_change().abs().max() < 0.2  # NSE halts the index at 20%
+    assert (market["low"] <= market[["open", "close"]].min(axis=1)).all()
+    assert (compute_factors(market)["attention"] == 0).all()  # no Wikipedia data: no opinion
