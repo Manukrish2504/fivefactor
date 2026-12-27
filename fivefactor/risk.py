@@ -50,9 +50,9 @@ def position_size(equity: float, price: float, atr: float, cfg: Config) -> int:
 
 
 def update_month_locks(acct: Account, cfg: Config) -> None:
-    """Latch the monthly target and loss limit. Once tripped they hold until next month,
-    even if equity later drifts back inside the limit."""
-    if acct.month_return >= cfg.monthly_target:
+    """Latch the monthly loss limit (and the target, if `lock_after_target` is on).
+    Once tripped they hold until next month, even if equity later drifts back."""
+    if cfg.lock_after_target and acct.month_return >= cfg.monthly_target:
         acct.target_locked = True
     if acct.month_return <= -cfg.monthly_loss_limit:
         acct.loss_locked = True

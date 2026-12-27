@@ -25,23 +25,29 @@ class Config:
     w_calm: float = 0.2
     w_macro: float = 0.2
     w_attention: float = 0.2
-    # Thresholds and stop distance come from a 9-trial grid on dev data only (tune.py).
+    # Both lines sit below zero on purpose. The index drifts up over time, so being out
+    # of it is the position that needs evidence: own it unless the factors are clearly
+    # negative. (Version 1 asked for positive evidence to buy and sat in cash half the
+    # time.) The exact values come from a 12-trial grid on dev data only (tune.py).
     # The gap between the two lines stops small wobbles causing churn.
-    buy_threshold: float = 0.05  # composite score at or above this -> BUY
-    sell_threshold: float = -0.15  # composite score at or below this -> SELL
+    buy_threshold: float = -0.10  # composite score at or above this -> BUY
+    sell_threshold: float = -0.30  # composite score at or below this -> SELL
 
     # --- strategy / sizing ---
-    # Planned loss if the initial stop is hit, as a share of equity. Started at 1%, which
-    # left the system ~20% invested on dev data; raised to 2%, the middle of the usual
-    # 1-3% rule of thumb. A choice made after seeing dev results, not part of the grid.
+    # Planned loss if the initial stop is hit, as a share of equity. 2% or 3% was part
+    # of the grid; 2% had the better train Sharpe.
     risk_per_trade: float = 0.02
     atr_days: int = 14
     stop_atr: float = 3.0  # initial and trailing stop distance in ATRs
-    tight_stop_atr: float = 1.5  # trailing distance once the monthly target is reached
+    tight_stop_atr: float = 1.5  # trailing distance after a target lock (see below)
     max_exposure: float = 1.0  # never borrow
 
     # --- targets and limits ---
-    monthly_target: float = 0.01  # +1% of month-start equity
+    monthly_target: float = 0.01  # +1% of month-start equity: the yardstick for a month
+    # Version 1 stopped trading for the rest of a month once the target was reached.
+    # On dev data that cost about 2% a year (it sat out the best months), so it is off.
+    # Set True to get the old rule back: no new trades that month and a tighter stop.
+    lock_after_target: bool = False
     monthly_loss_limit: float = 0.04  # -4% in a month: go flat until the next month
     drawdown_breaker: float = 0.12  # -12% from peak equity: go flat and cool off
     cooloff_days: int = 20  # trading days to sit out after the breaker trips

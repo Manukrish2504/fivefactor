@@ -15,7 +15,7 @@ from fivefactor.config import DEV_END, DEV_START, FACTORS, HOLDOUT_END, HOLDOUT_
 
 PERIODS = {
     "dev": (DEV_START, DEV_END, "Development (rules were designed here)"),
-    "holdout": (HOLDOUT_START, HOLDOUT_END, "Holdout (unseen until the final test)"),
+    "holdout": (HOLDOUT_START, HOLDOUT_END, "Holdout (never used to choose a rule or a setting)"),
 }
 _ROW_KEYS = ("cagr", "sharpe", "max_drawdown", "trades", "exposure", "total_return")
 
@@ -54,7 +54,16 @@ def variants(cfg: Config) -> list[tuple[str, str, Config]]:
     for f in FACTORS:
         out.append(("One factor alone", f"{f} only", _only(cfg, f)))
     out += [
-        ("Risk rules", "no monthly target rule", replace(cfg, monthly_target=1.0)),
+        (
+            "Risk rules",
+            "stop trading once the monthly target is hit (version 1 rule)",
+            replace(cfg, lock_after_target=True),
+        ),
+        (
+            "Risk rules",
+            "risk 3% per trade instead of 2%",
+            replace(cfg, risk_per_trade=0.03),
+        ),
         (
             "Risk rules",
             "no loss limits or breaker",

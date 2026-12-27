@@ -97,6 +97,9 @@ def test_position_size_never_borrows():
     assert qty * 100 * (1 + CFG.cost_per_side) <= 1_000_000
 
 
+LOCKING = replace(CFG, lock_after_target=True)  # the optional version 1 target rule
+
+
 def test_trailing_stop_only_moves_up():
     assert risk.trailing_stop(95.0, close=100.0, atr=1.0, tight=False, cfg=CFG) == 97.0
     assert risk.trailing_stop(95.0, close=90.0, atr=1.0, tight=False, cfg=CFG) == 95.0
@@ -106,7 +109,9 @@ def test_trailing_stop_only_moves_up():
 def test_limits_block_new_trades():
     acct = risk.Account(equity=1_012_000, peak_equity=1_012_000, month_start_equity=1_000_000)
     risk.update_month_locks(acct, CFG)
-    assert "target" in risk.entry_block_reason(acct, CFG)
+    assert risk.entry_block_reason(acct, CFG) is None  # the target is a yardstick by default
+    risk.update_month_locks(acct, LOCKING)
+    assert "target" in risk.entry_block_reason(acct, LOCKING)
     acct = risk.Account(equity=955_000, peak_equity=1_000_000, month_start_equity=1_000_000)
     assert "Monthly loss limit" in risk.forced_exit_reason(acct, CFG)
     assert "Monthly loss limit" in risk.entry_block_reason(acct, CFG)
@@ -115,10 +120,10 @@ def test_limits_block_new_trades():
 def test_monthly_locks_hold_until_the_month_ends():
     """Slipping back under the target, or back inside the loss limit, must not reopen trading."""
     acct = risk.Account(equity=1_012_000, peak_equity=1_012_000, month_start_equity=1_000_000)
-    risk.update_month_locks(acct, CFG)
+    risk.update_month_locks(acct, LOCKING)
     acct.equity = 1_005_000  # gave some back: now below the +1% target
-    risk.update_month_locks(acct, CFG)
-    assert "target" in risk.entry_block_reason(acct, CFG)
+    risk.update_month_locks(acct, LOCKING)
+    assert "target" in risk.entry_block_reason(acct, LOCKING)
 
     acct = risk.Account(equity=959_000, peak_equity=1_000_000, month_start_equity=1_000_000)
     risk.update_month_locks(acct, CFG)
