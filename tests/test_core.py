@@ -1,0 +1,203 @@
+"""Checks for the rules that would cost money, or honesty, if they broke."""
+
+from dataclasses import replace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from fivefactor import risk
+from fivefactor.backtest import run_backtest
+from fivefactor.config import FACTORS, Config, with_overrides
+from fivefactor.data import load_market, repair_split_glitches
+from fivefactor.engine import BUY, HOLD, SELL, STAY_OUT, decide
+from fivefactor.factors import compute_factors
+
+CFG = Config()
+
+
+def scores(value: float) -> dict[str, float]:
+    return dict.fromkeys(FACTORS, value)
+
+
+# ---------- data ----------
+
+
+def test_split_glitch_is_repaired():
+    px = pd.DataFrame(
+        {
+            c: [100.0, 101.0, 10.2, 10.3, 104.0]
+            for c in ("open", "high", "low", "close", "adj_close")
+        }
+    )
+    px["volume"] = 1000.0
+    fixed = repair_split_glitches(px)
+    assert fixed["close"].tolist() == [100.0, 101.0, 102.0, 103.0, 104.0]
+
+
+def test_real_data_has_no_impossible_moves():
+    market = load_market()
+    assert market["close"].pct_change().abs().max() < 0.2  # NSE halts trading at 20%
+    assert (market["low"] <= market[["open", "close"]].min(axis=1) + 1e-9).all()
+    assert (market["high"] >= market[["open", "close"]].max(axis=1) - 1e-9).all()
+
+
+def test_factors_do_not_look_ahead():
+    """A factor's value on day D must not change when later days are deleted."""
+    market = load_market()
+    cut = market.index[1500]
+    full = compute_factors(market).loc[cut]
+    truncated = compute_factors(market.loc[:cut]).loc[cut]
+    pd.testing.assert_series_equal(full, truncated)
+
+
+def test_factor_scores_are_bounded():
+    f = compute_factors(load_market())
+    assert f.notna().all().all()
+    assert (f.abs() <= 1).all().all()
+
+
+# ---------- decision engine ----------
+
+
+def test_decisions_follow_thresholds():
+    cfg = replace(CFG, buy_threshold=0.1, sell_threshold=-0.1)
+    assert decide(scores(0.5), cfg, in_position=False).action == BUY
+    assert decide(scores(0.05), cfg, in_position=False).action == STAY_OUT
+    assert decide(scores(0.05), cfg, in_position=True).action == HOLD
+    assert decide(scores(-0.5), cfg, in_position=True).action == SELL
+    assert decide(scores(-0.5), cfg, in_position=False).action == STAY_OUT  # long/flat only
+
+
+def test_contributions_add_up_to_the_score_and_are_explained():
+    s = {"trend": 1.0, "pullback": -0.5, "calm": 0.2, "macro": 0.0, "attention": -1.0}
+    d = decide(s, CFG, in_position=False)
+    assert d.score == pytest.approx(sum(d.contributions.values()))
+    assert d.score == pytest.approx(np.mean(list(s.values())))
+    assert "200-day average" in d.reason and "Wikipedia" in d.reason
+
+
+def test_zero_weight_removes_a_factor():
+    cfg = replace(CFG, w_attention=0.0)
+    s = {**scores(0.4), "attention": -1.0}
+    assert decide(s, cfg, in_position=False).score == pytest.approx(0.4)
+
+
+# ---------- risk rules ----------
+
+
+def test_position_size_risks_the_planned_amount():
+    qty = risk.position_size(equity=1_000_000, price=100, atr=1.0, cfg=CFG)
+    planned_loss = qty * CFG.stop_atr * 1.0
+    assert planned_loss == pytest.approx(CFG.risk_per_trade * 1_000_000, rel=0.001)
+
+
+def test_position_size_never_borrows():
+    qty = risk.position_size(equity=1_000_000, price=100, atr=0.01, cfg=CFG)  # tiny stop
+    assert qty * 100 * (1 + CFG.cost_per_side) <= 1_000_000
+
+
+def test_trailing_stop_only_moves_up():
+    assert risk.trailing_stop(95.0, close=100.0, atr=1.0, tight=False, cfg=CFG) == 97.5
+    assert risk.trailing_stop(95.0, close=90.0, atr=1.0, tight=False, cfg=CFG) == 95.0
+    assert risk.trailing_stop(95.0, close=100.0, atr=1.0, tight=True, cfg=CFG) == 98.5
+
+
+def test_limits_block_new_trades():
+    acct = risk.Account(equity=1_012_000, peak_equity=1_012_000, month_start_equity=1_000_000)
+    assert "target" in risk.entry_block_reason(acct, CFG)
+    acct = risk.Account(equity=955_000, peak_equity=1_000_000, month_start_equity=1_000_000)
+    assert "Monthly loss limit" in risk.forced_exit_reason(acct, CFG)
+    assert "Monthly loss limit" in risk.entry_block_reason(acct, CFG)
+
+
+def test_drawdown_breaker_starts_a_cooloff():
+    acct = risk.Account(equity=870_000, peak_equity=1_000_000, month_start_equity=880_000)
+    assert "Drawdown breaker" in risk.forced_exit_reason(acct, CFG)
+    assert acct.cooloff_left == CFG.cooloff_days
+    assert "Cooling off" in risk.entry_block_reason(acct, CFG)
+
+
+def test_max_total_loss_switches_the_system_off():
+    acct = risk.Account(equity=790_000, peak_equity=800_000, month_start_equity=800_000)
+    assert "switched off" in risk.forced_exit_reason(acct, CFG)
+    assert acct.switched_off and risk.entry_block_reason(acct, CFG)
+
+
+# ---------- backtest mechanics, on a tiny made-up market ----------
+
+
+def toy_market(closes, opens=None, lows=None):
+    idx = pd.bdate_range("2024-01-01", periods=len(closes))
+    closes = pd.Series(closes, index=idx, dtype=float)
+    opens = pd.Series(opens, index=idx, dtype=float) if opens else closes.shift(1).fillna(closes)
+    lows = (
+        pd.Series(lows, index=idx, dtype=float)
+        if lows
+        else pd.concat([opens, closes], axis=1).min(axis=1) - 0.2
+    )
+    highs = pd.concat([opens, closes], axis=1).max(axis=1) + 0.2
+    return pd.DataFrame({"open": opens, "high": highs, "low": lows, "close": closes})
+
+
+def toy_factors(market, values):
+    return pd.DataFrame({f: values for f in FACTORS}, index=market.index, dtype=float)
+
+
+TOY = replace(CFG, atr_days=2, monthly_target=1.0, cost_per_side=0.001)
+
+
+def test_order_fills_at_next_open_with_costs():
+    market = toy_market([100, 100, 100, 101, 102, 103])
+    factors = toy_factors(market, [-1, -1, 1, 1, 1, 1])  # first BUY decision at close of day 2
+    result = run_backtest(
+        market, factors, TOY, str(market.index[0].date()), str(market.index[-1].date())
+    )
+    trade = result.trades[0]
+    assert trade.entry_date == str(market.index[3].date())  # filled the day AFTER the signal
+    assert trade.entry_price == pytest.approx(market["open"].iloc[3] * 1.001)
+    assert result.exposure.iloc[2] == 0  # not invested on the signal day itself
+
+
+def test_gap_through_stop_fills_at_the_open_not_the_stop():
+    closes = [100, 100, 100, 100, 100, 90]
+    market = toy_market(closes, opens=[100, 100, 100, 100, 100, 91], lows=[99.8] * 5 + [89])
+    factors = toy_factors(market, [-1, -1, 1, 1, 1, 1])
+    result = run_backtest(
+        market, factors, TOY, str(market.index[0].date()), str(market.index[-1].date())
+    )
+    trade = result.trades[0]
+    assert "gapped" in trade.exit_reason
+    assert trade.initial_stop > 91  # the stop was above the open...
+    assert trade.exit_price == pytest.approx(91 * 0.999)  # ...but we only got the open
+    assert trade.pnl_pct_equity < -TOY.risk_per_trade  # so the loss exceeds the plan
+
+
+def test_staying_out_keeps_coins_untouched():
+    market = toy_market([100, 90, 80, 70, 60, 50])
+    result = run_backtest(market, toy_factors(market, [-1] * 6), TOY, "2024-01-01", "2024-01-31")
+    assert not result.trades
+    assert (result.equity == TOY.starting_coins).all()
+
+
+def test_equity_matches_trade_pnl():
+    market = load_market()
+    result = run_backtest(market, compute_factors(market), CFG, "2018-01-01", "2019-12-31")
+    total_pnl = sum(t.pnl for t in result.trades)
+    assert result.equity.iloc[-1] == pytest.approx(CFG.starting_coins + total_pnl)
+
+
+# ---------- settings from the web UI ----------
+
+
+def test_overrides_are_validated():
+    assert with_overrides(CFG, {"risk_per_trade": 0.01}).risk_per_trade == 0.01
+    for bad in (
+        {"risk_per_trade": 5},
+        {"nope": 1},
+        {"stop_atr": "2"},
+        {"buy_threshold": -0.5},
+        {f"w_{f}": 0 for f in FACTORS},
+    ):
+        with pytest.raises(ValueError):
+            with_overrides(CFG, bad)
