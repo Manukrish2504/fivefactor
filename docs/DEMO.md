@@ -4,8 +4,9 @@ Start the app: `uv run uvicorn fivefactor.api:app --port 8000`, then open http:/
 
 1. **Today's decision.** The top of the page shows the action, the score, and the sentence
    explaining it. The five bars are the factor scores behind it.
-   Click **Ask Claude to review this decision**: Claude answers five fixed questions about it.
-   Say why it only reviews: an LLM cannot be backtested honestly, so the rules decide.
+   Click **Ask Claude to decide**: Claude makes its own decision from the same numbers and
+   reviews the rules' one. Say that code caps its size with the same risk rule, and that it is
+   not in the backtest: an LLM has read the history, so testing it on the past would be cheating.
 2. **The five factors.** One card each: what it asks, why we chose it, and whether the backtest
    says it helped. Point at the Wikipedia factor: it is our own.
 3. **Backtest, final test.** Read the headline tiles, then the account curve against buy and

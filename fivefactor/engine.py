@@ -57,24 +57,36 @@ def target_exposure(score: float, cfg: Config) -> float:
     return cfg.max_exposure * min(1.0, max(0.0, ramp))
 
 
+def action_for(target: float, exposure: float, cfg: Config) -> str:
+    """The order that moves a held position towards a wanted one, or leaves it alone.
+
+    Nothing happens unless the two differ by more than `rebalance_band`, except that
+    a wanted position of zero always sells everything.
+    """
+    if exposure > 0 and target == 0:
+        return SELL
+    if target - exposure > cfg.rebalance_band:
+        return BUY
+    if exposure - target > cfg.rebalance_band:
+        return SELL
+    return HOLD if exposure > 0 else STAY_OUT
+
+
 def decide(scores: dict[str, float], cfg: Config, exposure: float, size_cap: float) -> Decision:
     """Turn today's (smoothed) factor scores into BUY / SELL / HOLD / STAY OUT.
 
     `exposure` is the share of equity held now; `size_cap` is the most the risk rule
     allows (see risk.exposure_cap). The wanted position is the smaller of the cap and
-    what the score asks for. Nothing happens unless wanted and held differ by more
-    than `rebalance_band`, except that a score at the out line always sells everything.
+    what the score asks for; `action_for` turns that into an order.
     """
     score, parts = composite(scores, cfg)
     target = min(target_exposure(score, cfg), size_cap)
     why = _explain(parts)
     wants = f"Score {score:+.2f} asks for {target:.0%} invested, now {exposure:.0%}"
-    if exposure > 0 and target == 0:
-        return Decision(SELL, 0.0, score, parts, f"{wants}: sell everything. {why}")
-    if target - exposure > cfg.rebalance_band:
-        return Decision(BUY, target, score, parts, f"{wants}: buy. {why}")
-    if exposure - target > cfg.rebalance_band:
-        return Decision(SELL, target, score, parts, f"{wants}: sell some. {why}")
-    if exposure > 0:
+    action = action_for(target, exposure, cfg)
+    if action == HOLD:
         return Decision(HOLD, exposure, score, parts, f"{wants}: close enough, hold. {why}")
-    return Decision(STAY_OUT, 0.0, score, parts, f"{wants}: stay out. {why}")
+    if action == STAY_OUT:
+        return Decision(STAY_OUT, 0.0, score, parts, f"{wants}: stay out. {why}")
+    verb = "buy" if action == BUY else "sell everything" if target == 0 else "sell some"
+    return Decision(action, target, score, parts, f"{wants}: {verb}. {why}")

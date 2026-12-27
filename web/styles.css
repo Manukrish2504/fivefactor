@@ -379,3 +379,6 @@ button.primary:hover:not(:disabled) { background: var(--brand-deep); }
 .analyst-facts strong { text-transform: capitalize; }
 .analyst-briefing { margin: 16px 0 8px; font-size: 17px; }
 @media (max-width: 700px) { .analyst { margin-left: 0; } }
+.analyst-own { display: grid; gap: 4px; margin: 4px 0 0; }
+.analyst-own strong { font-size: 30px; line-height: 1.2; color: var(--amber); }
+.analyst-own span { color: var(--ink-soft); font-size: 14px; }

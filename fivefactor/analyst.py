@@ -1,13 +1,18 @@
-"""AI second opinion: Claude reads the day's state and answers a fixed set of typed questions.
+"""AI analyst: Claude reads the day's state, answers typed questions, and makes its own decision.
 
 The idea is borrowed from "system one" decision models such as Jev: structured state
 goes in, and every answer is constrained to a declared type (a choice from a list, a
 1-5 score) instead of free text. We do not use the open-source Jev reconstruction
 itself: it ships untrained, and we have no data left to train or test a model on.
 
-What this is NOT: part of the trading rules or the backtest. An LLM has read about
-every market move in our data, so letting it decide on past dates would be look-ahead.
-The rules decide; Claude reviews the decision the rules already made, for a human.
+Claude reviews the decision the rules made, and also makes one of its own: how much
+of the account it would hold, chosen from a fixed menu. Its choice is then held to the
+same hard limits as the rules (`decide`, below): it can never hold more than the risk
+cap allows, and it uses the same rebalance band to turn a wanted size into an order.
+
+What this is NOT: part of the backtest. An LLM has read about every market move in our
+data, so running it on past dates would be look-ahead. Claude's decision is shown next
+to the rules' decision for today only, and it has no track record.
 
 Two ways to reach Claude, tried in this order:
   1. the Anthropic API, if ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN is set;
@@ -23,20 +28,23 @@ from typing import Literal
 import anthropic
 from pydantic import BaseModel, Field, ValidationError
 
-from fivefactor.config import FACTORS
+from fivefactor.config import FACTORS, Config
+from fivefactor.engine import action_for
 
 MODEL = "claude-opus-5-6"
 
 SYSTEM = """You review one decision made by a rule-based trading system for an Indian \
-index ETF (NIFTYBEES, paper money only). The rules have already decided; you cannot \
-change the decision. Your reader is a student who will act on the rules, not on you.
+index ETF (NIFTYBEES, paper money only), and then make your own decision from the \
+same numbers. Your reader is a student comparing the two.
 
 You get the day's state as JSON: five factor scores from -1 (avoid) to +1 (own), \
 smoothed over about two weeks, the raw market readings behind them, the position the \
 system wants, and its risk limits.
 
-Judge only whether the decision follows sensibly from that state. Use nothing you may \
-know about what markets did on or after the date given. Say plainly when the factors \
+First judge whether the rules' decision follows sensibly from that state. Then choose \
+the share of the account you would hold yourself. The system is long or flat only, and \
+your choice will be cut down to `size_cap` if it is above it. Use nothing you may know \
+about what markets did on or after the date given. Say plainly when the factors \
 disagree with each other. Do not predict prices and do not give investment advice."""
 
 
@@ -55,6 +63,12 @@ class Review(BaseModel):
     biggest_risk: Literal[
         "trend reversal", "volatility spike", "macro shock", "crowd panic", "none stands out"
     ] = Field(description="Which risk does the state itself point to most?")
+    own_exposure_pct: Literal[0, 25, 50, 75, 100] = Field(
+        description="Your own decision: the percentage of the account you would hold."
+    )
+    own_reason: str = Field(
+        description="Under 40 words: why you chose that size, naming the numbers you relied on."
+    )
     briefing: str = Field(
         description="Under 70 words, plain language, no jargon: what the state says and "
         "what would have to change for the system to act differently."
@@ -110,6 +124,21 @@ def _ask_cli(prompt: str) -> dict:
     except (json.JSONDecodeError, KeyError, TypeError) as err:
         raise AnalystUnavailable("The claude command did not return an answer") from err
     return answer
+
+
+def decide(own_exposure_pct: int, held: float, size_cap: float, cfg: Config) -> dict:
+    """Hold Claude's chosen size to the hard limits and turn it into an order.
+
+    Claude picks a size; code, not Claude, decides what order that means. The size is
+    capped by the same risk rule the system uses, so Claude can never take more risk
+    than the rules could.
+    """
+    target = min(own_exposure_pct / 100, size_cap)
+    return {
+        "action": action_for(target, held, cfg),
+        "target": target,
+        "capped": target < own_exposure_pct / 100,
+    }
 
 
 def review(state: dict) -> dict:

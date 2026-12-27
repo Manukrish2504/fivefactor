@@ -28,11 +28,12 @@ uv run python -m fivefactor.tune                 # sensitivity table (design per
 uv run pytest && uv run ruff check .             # tests and lint
 ```
 
-**AI second opinion (optional).** The "Ask Claude" button on the page sends the latest decision
-and its numbers to Claude, which answers five fixed, typed questions about it. It needs one of:
+**AI analyst (optional).** The "Ask Claude to decide" button sends the latest numbers to Claude.
+Claude reviews the rules' decision with typed answers and makes its own decision: a position size
+from a fixed menu, which code then holds to the same risk cap and turns into an order. It needs one of:
 `ANTHROPIC_API_KEY` set in the environment, or [Claude Code](https://claude.com/claude-code)
-installed and signed in. Without either, everything else works and the button says so. Claude
-never changes a decision and is not part of the backtest.
+installed and signed in. Without either, everything else works and the button says so. Claude's
+decision is shown next to the rules' decision for the latest day only. It is not in the backtest.
 
 The data is committed in `data/` (2015 on) and `data/early/` (2007 to 2015, for the final test), so everything runs offline and gives the same numbers every
 time. `uv run python -m fivefactor.fetch_data` downloads it again (Yahoo Finance and Wikimedia).
@@ -56,7 +57,7 @@ Read it in this order; each file is short and does one job.
 | `fivefactor/data.py` | Loads the CSVs, repairs bad bars, lags late-published series |
 | `fivefactor/factors.py` | The five factors, each a function returning a score from -1 to +1 |
 | `fivefactor/engine.py` | Combines scores into a decision and writes the reason |
-| `fivefactor/analyst.py` | Optional AI second opinion: Claude answers typed questions about a decision |
+| `fivefactor/analyst.py` | Optional AI analyst: Claude reviews the decision and makes its own, inside the risk cap |
 | `fivefactor/risk.py` | Position cap, monthly loss limit, drawdown breaker, kill switch |
 | `fivefactor/backtest.py` | The day-by-day simulation: open, stop check, close |
 | `fivefactor/metrics.py`, `report.py`, `markdown.py` | Statistics, what-if runs, and the written report |

@@ -32,10 +32,12 @@ of the final test.
 costs about 3% of equity. Monthly target +1% (a yardstick). Monthly loss limit -4%, then flat
 until next month. Drawdown breaker -12% with a 20-day cool-off. Total-loss switch at -20%.
 
-**AI second opinion.** On request, Claude reads the day's numbers and answers five typed
-questions about the decision the rules already made (agree or not, how clear-cut, which factors
-conflict, biggest risk, a short briefing). The typed-answer idea comes from "system one" decision
-models such as Jev. It never changes a decision and is not in the backtest.
+**AI analyst.** On request, Claude reads the day's numbers, reviews the rules' decision with
+typed answers (agree or not, how clear-cut, which factors conflict, biggest risk) and makes its
+own: a position size from a fixed menu. Code caps that size with the same risk rule and turns it
+into an order, so Claude cannot take more risk than the rules. The typed-answer idea comes from
+"system one" decision models such as Jev. Claude's decision is shown beside the rules' for the
+latest day only. It is not in the backtest and has no track record.
 
 **Backtest.** Decide at the close, fill at the next open, 7.5 bps cost per side, stops fill at the
 open when the market gaps.
@@ -68,7 +70,7 @@ open when the market gaps.
 - **Fitted factor weights.** Five weights on ten years of data would fit noise.
 - **A trailing stop and a stop-trading-at-target rule.** Both were built, tested and removed: they
   sold into dips that recovered and sat out the best months.
-- **An LLM or a trained model making the decisions.** An LLM has read about every market move in
+- **An LLM or a trained model in the backtest.** An LLM has read about every market move in
   our data, so backtesting it is look-ahead. The open-source Jev model ships untrained, and we
   have about 2,500 rows and no unseen data left to train and test one.
 - **A fifth redesign.** No unseen data is left to test it on.
@@ -86,7 +88,7 @@ A second Claude instance reviewed the backtest without seeing the first one's co
 | **Version 1 needed positive evidence to buy** and sat in cash 61% of the time. | Version 2 lowered the lines: +1.61%. |
 | **Version 2 went all in or all out on a noisy daily score, with a trailing stop.** It kept selling dips. | Version 3: smoothed score, graded size, fixed stop. |
 | Offered to keep tuning on the 2023 to 2026 test after three looks. | Rejected. We moved to older, unseen data instead. |
-| Was asked to put an LLM in the decision loop to lift results. | Rejected as look-ahead. Built a review layer with typed answers instead. |
+| Was asked to put an LLM in the decision loop to lift results. | Rejected for the backtest as look-ahead. Built a live analyst that decides inside the risk cap, labelled untested. |
 | Used Yahoo's raw ETF bars; freak prints hit stops. | Rebuilt open, high and low from the index. |
 | Guessed costs at 15 bps per side; proposed a +2% monthly target. | 7.5 bps (ETF delivery STT is 0.001%); target +1%. |
 | Wrote "smaller drawdown" and "the rules held up" when the numbers said otherwise. | Report text is generated from the figures. |

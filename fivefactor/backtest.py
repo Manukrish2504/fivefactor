@@ -147,6 +147,9 @@ def run_backtest(
                 "reason": reason,
                 "equity": acct.equity,
                 "exposure": exposure,
+                "held": exposure,  # position at the moment of the decision
+                "target": target,  # position the system wants after it
+                "size_cap": cap,
                 "close": bar["close"],
                 "stop": stop if shares > 0 else None,
                 **decision.contributions,

@@ -107,12 +107,15 @@ def _review() -> dict:
         k: getattr(cfg, k)
         for k in ("full_score", "out_score", "rebalance_band", "risk_per_trade", "stop_atr")
     }
-    return analyst.review({**today(), "rules": rules})
+    state = today()
+    answer = analyst.review({**state, "rules": rules})
+    own = analyst.decide(answer["own_exposure_pct"], state["held"], state["size_cap"], cfg)
+    return {**answer, "own": own, "rules_decision": {k: state[k] for k in ("action", "target")}}
 
 
 @app.get("/api/analyst")
 def analyst_review() -> dict:
-    """Claude's typed second opinion on the latest decision. Not part of the backtest.
+    """Claude's typed review of the latest decision, plus its own decision. Not backtested.
 
     Takes no input from the caller, so there is nothing for a visitor to inject into
     the prompt. The answer is cached: one call to Claude per server start.

@@ -188,6 +188,9 @@ def build_report(cfg: Config, period: str, what_ifs: bool = True) -> dict:
                     "score": round(r.score, 4),
                     "reason": r.reason,
                     "close": round(r.close, 2),
+                    "held": round(r.held, 4),
+                    "target": round(r.target, 4),
+                    "size_cap": round(r.size_cap, 4),
                     "contributions": {f: round(getattr(r, f), 4) for f in FACTORS},
                 }
                 for d, r in zip(log.index, log.itertuples(), strict=True)

@@ -63,11 +63,23 @@ def test_ai_review_is_typed_and_fails_closed(monkeypatch):
         "confidence": 4,
         "factors_in_conflict": ["calm"],
         "biggest_risk": "trend reversal",
+        "own_exposure_pct": 100,
+        "own_reason": "All factors positive.",
         "briefing": "Fine.",
     }
     monkeypatch.setattr(analyst, "transport", lambda: "cli")
     monkeypatch.setattr(analyst, "_ask_cli", lambda prompt: good)
     assert analyst.review({"score": 0.3})["stance"] == "agree"
+
+    # Claude's own size is held to the risk cap, and code turns it into the order.
+    cfg = api.Config()
+    assert analyst.decide(100, held=0.5, size_cap=0.8, cfg=cfg) == {
+        "action": "BUY",
+        "target": 0.8,
+        "capped": True,
+    }
+    assert analyst.decide(0, held=0.5, size_cap=0.8, cfg=cfg)["action"] == "SELL"
+    assert analyst.decide(50, held=0.5, size_cap=0.8, cfg=cfg)["action"] == "HOLD"
 
     # An answer outside the declared types is rejected, not passed on.
     monkeypatch.setattr(analyst, "_ask_cli", lambda prompt: {**good, "stance": "buy more!"})
