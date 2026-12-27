@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from fivefactor import metrics
+from fivefactor.agent import load_calls
 from fivefactor.backtest import BacktestResult, run_backtest
 from fivefactor.config import DEV_END, DEV_START, FACTORS, HOLDOUT_END, HOLDOUT_START, Config
 from fivefactor.data import load_market
@@ -105,13 +106,32 @@ def period_data(period: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     return market, compute_factors(market)
 
 
-def build_report(cfg: Config, period: str, what_ifs: bool = True) -> dict:
+def period_config(cfg: Config, period: str) -> Config:
+    """The final test has no data for the attention factor: take it out, do not score it 0."""
+    return replace(cfg, w_attention=0.0) if period == "holdout" else cfg
+
+
+TRADERS = {"rules": "5-factor system (fixed formula)", "claude": "Claude as the trader"}
+
+
+def build_report(cfg: Config, period: str, what_ifs: bool = True, trader: str = "rules") -> dict:
+    """The report for one period and one trader: the fixed formula, or Claude's saved answers.
+
+    Both traders use the same factors, the same risk rules and the same costs. The other
+    trader's result is added to the comparison table when Claude's answers exist.
+    """
     start, end, label = PERIODS[period]
     market, factors = period_data(period)
     no_wiki = period == "holdout"
-    if no_wiki:  # the attention factor has no data there: take it out rather than score it 0
-        cfg = replace(cfg, w_attention=0.0)
-    result = run_backtest(market, factors, cfg, start, end)
+    cfg = period_config(cfg, period)
+    calls = load_calls(period)
+    if trader == "claude" and calls is None:
+        raise ValueError("Claude has not been asked about this period yet")
+    runs = {"rules": run_backtest(market, factors, cfg, start, end)}
+    if calls is not None:
+        runs["claude"] = run_backtest(market, factors, cfg, start, end, calls)
+    result = runs[trader]
+    what_ifs = what_ifs and trader == "rules"  # the what-ifs change the formula's settings
     stats = _stats(result, cfg)
     bench = metrics.buy_and_hold(market, start, end, cfg.starting_coins, cfg.cost_per_side)
     bench_stats = metrics.summary(bench, cfg.starting_coins)
@@ -124,13 +144,18 @@ def build_report(cfg: Config, period: str, what_ifs: bool = True) -> dict:
     low, high = metrics.bootstrap_sharpe_interval(result.equity, cfg.starting_coins)
 
     comparison = [
-        _row("5-factor system", stats),
+        _row(TRADERS[trader], stats),
         _row("Buy and hold", {**bench_stats, "exposure": 1.0, "trades": 1}),
         _row(
             "Buy and hold at same exposure",
             {**matched_stats, "exposure": stats["exposure"]},
             "holds the system's average exposure every day, rebalanced free; no timing",
         ),
+    ]
+    comparison += [
+        _row(TRADERS[other], _stats(run, cfg), "same factors, risk rules and costs")
+        for other, run in runs.items()
+        if other != trader
     ]
     what_if_rows = []
     if what_ifs:
@@ -151,6 +176,8 @@ def build_report(cfg: Config, period: str, what_ifs: bool = True) -> dict:
     return plain(
         {
             "period": {"key": period, "start": start, "end": end, "label": label},
+            "trader": trader,
+            "days_claude_answered": 0 if calls is None else int(calls.loc[start:end].shape[0]),
             "config": asdict(cfg),
             "stats": stats,
             "sharpe_interval": [low, high],

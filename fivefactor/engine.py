@@ -72,17 +72,34 @@ def action_for(target: float, exposure: float, cfg: Config) -> str:
     return HOLD if exposure > 0 else STAY_OUT
 
 
-def decide(scores: dict[str, float], cfg: Config, exposure: float, size_cap: float) -> Decision:
+def decide(
+    scores: dict[str, float],
+    cfg: Config,
+    exposure: float,
+    size_cap: float,
+    call: tuple[float, str] | None = None,
+) -> Decision:
     """Turn today's (smoothed) factor scores into BUY / SELL / HOLD / STAY OUT.
 
     `exposure` is the share of equity held now; `size_cap` is the most the risk rule
     allows (see risk.exposure_cap). The wanted position is the smaller of the cap and
     what the score asks for; `action_for` turns that into an order.
+
+    `call` is Claude's answer for the day, (share to hold, reason), when Claude is the
+    trader (see agent.py). It replaces the formula's size; the cap and the order logic
+    are the same either way.
     """
     score, parts = composite(scores, cfg)
-    target = min(target_exposure(score, cfg), size_cap)
-    why = _explain(parts)
-    wants = f"Score {score:+.2f} asks for {target:.0%} invested, now {exposure:.0%}"
+    if call:
+        target = min(call[0], size_cap)
+        why = call[1]
+        wants = (
+            f"Claude asks for {call[0]:.0%} invested, risk cap {size_cap:.0%}, now {exposure:.0%}"
+        )
+    else:
+        target = min(target_exposure(score, cfg), size_cap)
+        why = _explain(parts)
+        wants = f"Score {score:+.2f} asks for {target:.0%} invested, now {exposure:.0%}"
     action = action_for(target, exposure, cfg)
     if action == HOLD:
         return Decision(HOLD, exposure, score, parts, f"{wants}: close enough, hold. {why}")

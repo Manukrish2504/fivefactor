@@ -2,6 +2,7 @@
 
 today    print the decision for the latest day in the data
 report   run both backtests and write docs/BACKTEST_REPORT.md
+ask      ask Claude for its decision on every day not yet answered (saved in data/agent/)
 """
 
 import sys
@@ -11,7 +12,8 @@ from fivefactor.config import Config
 from fivefactor.engine import decide, smoothed
 from fivefactor.factors import atr
 from fivefactor.markdown import render_report
-from fivefactor.report import build_report, period_data
+from fivefactor.agent import fill_calls
+from fivefactor.report import PERIODS, build_report, period_config, period_data
 from fivefactor.risk import exposure_cap
 from fivefactor.tune import run_grid
 
@@ -38,8 +40,17 @@ def report() -> None:
     print(f"Wrote {REPORT_PATH}")
 
 
+def ask() -> None:
+    for period in ("holdout", "dev"):
+        cfg = period_config(Config(), period)
+        market, factors = period_data(period)
+        start, end, _ = PERIODS[period]
+        missing = fill_calls(period, smoothed(factors, cfg), market.loc[start:end].index, cfg)
+        print(f"{period}: {missing} days still without an answer")
+
+
 if __name__ == "__main__":
-    commands = {"today": today, "report": report}
+    commands = {"today": today, "report": report, "ask": ask}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
         sys.exit(__doc__)
     commands[sys.argv[1]]()

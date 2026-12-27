@@ -1,0 +1,246 @@
+date,exposure_pct,conviction,main_risk,reason
+2016-07-01,100,3,trend reversal,"Composite 0.06 implies about 90%, nearest to full. Trend 0.59 is strong and rising; pullback -0.28 is only a mild caution. Calm, macro and attention are flat zero."
+2016-07-04,100,3,trend reversal,"Composite 0.05 implies about 88%. Trend is strong and rising at 0.63; the negative pullback (-0.4) only signals a short-term run-up. Calm, macro and attention are neutral."
+2016-07-05,100,3,trend reversal,"Composite 0.06 implies about 90%, rounded up because trend is strong and rising (0.65). Pullback (-0.34) only signals a short-term run-up; calm, macro and attention are neutral."
+2016-07-07,100,3,trend reversal,"Composite 0.07 implies about 93%, rounded to full. Trend is strong and rising at 0.66; pullback at -0.31 only warns of a short-term run-up. Other scores are neutral."
+2016-07-08,100,3,trend reversal,"Composite 0.09 is almost at the full-position mark. Trend is strong and rising at 0.67; pullback at -0.21 is only a mild drag, and the other scores are flat zero."
+2016-07-11,100,3,trend reversal,"Composite 0.08 maps to about 95%, rounded to full. Trend 0.71 is strong and rising; pullback -0.32 is a mild drag; calm, macro and attention are neutral."
+2016-07-12,100,3,trend reversal,"Composite 0.10 reaches the full-position mark. Trend 0.75 is strong and rising, calm 0.16 is improving; pullback -0.43 warns of a stretched run-up but doesn't outweigh them."
+2016-07-13,100,3,trend reversal,"Composite 0.11 clears the full-position line. Trend 0.79 is strong and rising, calm 0.27 is improving; pullback -0.51 only warns of a stretched run-up."
+2016-07-14,100,3,trend reversal,"Composite 0.12 clears the full-position line. Strong, rising trend (0.82) and improving calm (0.34) outweigh a stretched pullback score (-0.59); macro and attention are neutral."
+2016-07-15,100,4,trend reversal,"Composite 0.15 is above the full-position line. Strong, rising trend (0.85) and improving calm (0.40) outweigh the stretched pullback score (-0.56); macro and attention are neutral."
+2016-07-18,100,4,trend reversal,"Composite 0.19 is above the full-position line. Strong, rising trend (0.86) and improving calm (0.42) outweigh the stretched pullback score (-0.40); macro and attention are neutral."
+2016-07-19,100,4,trend reversal,Composite 0.21 is above the full-position line. Trend 0.88 and calm 0.46 are strong and rising; pullback -0.35 warns of a recent run-up but is easing.
+2016-07-20,100,4,trend reversal,Composite 0.20 is above the full-position line and rising. Strong trend (0.90) and improving calm (0.47) outweigh the stretched pullback score (-0.42).
+2016-07-21,100,4,trend reversal,"Composite 0.24 is above the full-position line. Trend 0.90 and calm 0.50 are strong and rising; pullback -0.28 is a mild, fading drag. No reason to depart."
+2016-07-22,100,4,trend reversal,"Composite 0.26 is well above the full-position line and rising. Strong trend (0.91) and calm (0.53) outweigh a mild, fading pullback drag (-0.27)."
+2016-07-25,100,4,trend reversal,"Composite 0.25 is well above the full-position line and rising. Strong trend (0.93) and calm (0.55) outweigh the negative pullback score (-0.37), which signals a recent run-up."
+2016-07-26,100,4,trend reversal,Composite 0.26 is well above the full-position line and rising. Strong trend (0.94) and calm (0.57) outweigh a mildly stretched pullback score (-0.33).
+2016-07-27,100,4,trend reversal,Composite 0.27 is well above the full-position mark and rising. Strong trend (0.95) and calm (0.59) outweigh a mildly stretched pullback score (-0.33).
+2016-07-28,100,4,trend reversal,Composite 0.28 is well above the full-position line and rising. Strong trend (0.96) and calm (0.63) outweigh a stretched pullback score (-0.40); macro mildly helps.
+2016-07-29,100,4,trend reversal,"Composite 0.29 is well above the full-position line. Strong trend (0.97), calm (0.67) and mild macro (0.24) outweigh the stretched run-up shown by pullback (-0.45)."
+2016-08-01,100,4,trend reversal,"Composite 0.32 is well above the full-position line. Trend 0.97, calm 0.69 and macro 0.27 are all improving; pullback -0.36 only hints at a short-term stretched price."
+2016-08-02,100,4,trend reversal,"Composite 0.34 is well above the full-position line. Trend 0.98, calm 0.68 and macro 0.31 are all improving; only the mild pullback score of -0.27 disagrees."
+2016-08-03,100,4,trend reversal,"Composite 0.38 is well above the full-size line and rising. Trend 0.97, calm 0.63 and macro 0.33 all support owning; pullback and attention are neutral."
+2016-08-04,100,4,none stands out,"Composite 0.40 is well above the full-position line. Trend 0.97, calm 0.67 and macro 0.34 all support owning and are improving; pullback and attention are neutral."
+2016-08-05,100,4,none stands out,"Composite 0.38 is well above the full-position line and rising. Trend 0.97, calm 0.72 and macro 0.32 all support owning; pullback is only slightly negative."
+2016-08-08,100,4,trend reversal,"Composite 0.36 is well above the full-position line. Trend 0.98, calm 0.75 and macro 0.31 are supportive and improving; pullback -0.22 is only a mild drag."
+2016-08-09,100,4,none stands out,"Composite 0.37 is well above the full-position line. Trend 0.98 and calm 0.78 are strong, macro 0.27 helps, and pullback -0.19 is only a mild drag."
+2016-08-10,100,4,none stands out,"Composite 0.40 is well above the full-position line. Trend 0.98 and calm 0.78 are strong and steady, macro 0.26 helps, and pullback and attention are neutral."
+2016-08-11,100,4,none stands out,"Composite 0.42 is well above the full-position line. Trend 0.98 and calm 0.82 are strong and steady, macro is mildly positive, and nothing is negative."
+2016-08-16,100,4,none stands out,Composite 0.41 is well above the full-position line. Trend 0.98 and calm 0.85 are strong and rising; macro 0.19 has softened but stays positive.
+2016-08-17,100,4,none stands out,"Composite 0.40 is well above the full-position line. Trend 0.98 and calm 0.85 are strong; macro 0.14 is softer but positive, and nothing contradicts."
+2016-08-18,100,4,trend reversal,Composite 0.38 is well above the full-position line. Trend (0.99) and calm (0.85) are strong and steady; slightly negative pullback and softer macro don't justify cutting.
+2016-08-19,100,4,none stands out,Composite 0.36 is well above the full-position line. Trend 0.99 and calm 0.86 are strong and steady; slight pullback weakness and fading macro don't justify cutting.
+2016-08-22,100,4,none stands out,"Composite 0.38 is well above the full-position mark. Trend (0.99) and calm (0.87) are strong and steady; pullback, macro and attention are neutral, so nothing justifies departing."
+2016-08-23,100,4,macro shock,Composite 0.39 is well above the full-position line. Trend 0.99 and calm 0.89 are strong and steady; macro slipped to 0.02 but isn't negative.
+2016-08-24,100,4,none stands out,"Composite 0.37 is well above the full-position line. Trend 0.99 and calm 0.91 are strong and steady; pullback, macro and attention are neutral, so no reason to depart."
+2016-08-25,100,4,none stands out,"Composite 0.38 is well above the full-position line. Trend 0.99 and calm 0.92 are strong and steady; macro has only slipped to neutral, so no reason to depart."
+2016-08-26,100,4,macro shock,Composite 0.41 is well above the full-size line. Trend 0.98 and calm 0.93 are strong and steady; macro at -0.06 is slipping but too mild to cut.
+2016-08-29,100,4,macro shock,Composite 0.40 is well above the full-position line. Trend 0.97 and calm 0.94 are strong and steady; macro at -0.08 is slipping but too mild to cut size.
+2016-08-30,100,4,macro shock,Composite 0.36 is well above the full-position line. Trend 0.98 and calm 0.95 are strong and steady; macro at -0.11 is slipping but only mildly negative.
+2016-08-31,100,4,macro shock,Composite 0.32 is well above the full-position line. Trend 0.98 and calm 0.96 are strong and steady; slightly negative macro and pullback are too mild to cut size.
+2016-09-01,100,4,macro shock,Composite 0.30 is well above the full-position line. Trend 0.98 and calm 0.96 are strong and steady; mildly negative pullback and macro don't justify cutting.
+2016-09-02,100,4,macro shock,Composite 0.29 is well above the full-position line. Trend 0.99 and calm 0.96 are strong and steady; mild negatives in pullback and macro don't justify cutting.
+2016-09-06,100,4,trend reversal,Composite 0.27 is well above the full-position line. Strong trend (0.99) and calm (0.97) outweigh a short-term run-up (pullback -0.44) and slightly negative macro (-0.18).
+2016-09-07,100,4,trend reversal,Composite 0.26 is well above the full-position line. Trend 0.99 and calm 0.97 are strong; pullback -0.49 and macro -0.15 suggest only a short-term stretch.
+2016-09-08,100,4,trend reversal,"Composite 0.26 is well above the full-position line. Trend 0.99 and calm 0.97 are strong; pullback -0.56 suggests a short-term run-up, not enough to cut."
+2016-09-09,100,4,trend reversal,Composite 0.29 is well above the full-position line. Trend 0.99 and calm 0.96 are strong and steady; pullback -0.40 and macro -0.12 are only mild drags.
+2016-09-12,100,4,none stands out,Composite 0.32 is well above the full-position line. Trend (1.0) and calm (0.91) are strong and steady; pullback and macro are only mildly negative.
+2016-09-14,100,4,none stands out,Composite 0.35 is well above the full-position line. Trend 1.0 and calm 0.88 are strong and steady; macro -0.1 is only a mild drag.
+2016-09-15,100,4,none stands out,Composite 0.37 is well above the full-position line. Trend (1.0) and calm (0.85) are strong and steady; macro (-0.07) is only slightly negative.
+2016-09-16,100,4,none stands out,"Composite 0.37 is well above the full-position line. Trend (1.0) and calm (0.84) are strong and steady; pullback, macro and attention are neutral, so no reason to depart."
+2016-09-19,100,4,none stands out,"Composite 0.35 is well above the full-size line; trend 1.0 and calm 0.81 are strong and steady, while pullback, macro and attention are roughly neutral."
+2016-09-20,100,4,none stands out,"Composite 0.34 is well above the full-position line. Trend 1.0 and calm 0.79 are strong and steady; pullback, macro and attention are near neutral."
+2016-09-21,100,4,none stands out,"Composite 0.36 is well above the 0.10 full-position line and steady for a month. Trend 1.0 and calm 0.77 are strong; pullback, macro and attention are neutral."
+2016-09-22,100,4,none stands out,Composite 0.34 is well above the full-position line. Trend 1.0 and calm 0.8 are strong and steady; the slight pullback score of -0.18 is too small to cut size.
+2016-09-23,100,4,none stands out,Composite 0.35 is well above the full-position line. Trend 1.0 and calm 0.82 are strong and steady; the slightly negative pullback (-0.16) is too small to cut size.
+2016-09-26,100,4,none stands out,"Composite 0.38 is well above the full-position line. Trend (1.0) and calm (0.81) are strong and steady, macro is slightly positive, and nothing contradicts them."
+2016-09-27,100,4,none stands out,"Composite 0.41 is well above the full-position line. Trend 0.99 and calm 0.81 are strong and steady, macro and pullback mildly positive, attention neutral."
+2016-09-28,100,4,none stands out,"Composite 0.42 is well above the full-position line. Trend 1.0 and calm 0.82 are strong and steady, macro is improving, and no factor is negative."
+2016-09-29,100,4,volatility spike,"Composite 0.38 is well above the full-position line. Trend is very strong, and pullback and macro are mildly positive. Calm is slipping but still positive."
+2016-09-30,100,4,volatility spike,"Composite 0.37 is well above the full-size line. Trend 0.95 is strong, pullback and macro are positive; calm is falling quickly but still positive at 0.42."
+2016-10-03,100,4,volatility spike,"Composite 0.34 is well above the full-position mark. Trend is strong at 0.95, and pullback and macro are mildly positive. Calm fell quickly to 0.42 but remains supportive."
+2016-10-04,100,4,volatility spike,Composite 0.31 is well above the full-position line. Trend is very strong at 0.96 and macro mildly positive; calm is falling fast but still positive at 0.46.
+2016-10-05,100,4,volatility spike,"Composite 0.31 is well above the full-position line, led by strong trend 0.96. Calm fell from 0.82 to 0.49 but stays positive, and no factor is negative."
+2016-10-06,100,4,volatility spike,"Composite 0.32 is well above the full-position line. Trend 0.95 is strong and calm 0.52 supportive, though calm has slipped; no factor is negative."
+2016-10-07,100,4,none stands out,"Composite 0.33 is well above the full-position line. Trend 0.94 is strong and steady, calm 0.56 supportive, pullback mildly positive; macro and attention are neutral."
+2016-10-10,100,4,none stands out,"Composite 0.31 is well above the full-position mark. Trend 0.94 is strong and steady, calm 0.60 is recovering, and macro, pullback and attention are near neutral."
+2016-10-13,100,4,none stands out,Composite 0.32 is well above the full-position line and steady. Strong trend (0.90) and calm (0.57) support it; macro (-0.08) is only slightly negative.
+2016-10-14,100,4,none stands out,"Composite 0.29 is well above the full-position line and steady. Strong trend and good calm outweigh slightly negative macro and attention, so there is no reason to depart."
+2016-10-17,100,4,crowd panic,"Composite 0.27 is well above the full-position line. Strong trend, calm and a mild pullback outweigh slightly negative macro and attention, which are slipping but still small."
+2016-10-18,100,4,crowd panic,Composite 0.23 is well above the full-position line. Strong trend (0.83) and calm (0.57) outweigh mildly negative macro (-0.13) and slipping attention (-0.29).
+2016-10-19,100,3,crowd panic,Composite 0.20 is above the full-position line; strong trend (0.82) and calm (0.59) outweigh falling attention (-0.35) and slightly negative macro (-0.15).
+2016-10-20,100,3,crowd panic,"Composite 0.17 is above the full-position line, backed by strong trend (0.83) and calm (0.64). Falling attention (-0.39) and slightly negative macro are warnings, not enough to cut."
+2016-10-21,100,3,crowd panic,Composite 0.16 is above the full-size line. Strong trend (0.83) and calm (0.68) outweigh falling attention (-0.42) and slightly negative macro (-0.15).
+2016-10-24,100,3,crowd panic,"Composite 0.14 is above the full-position line. Strong trend (0.83) and calm (0.69) outweigh worsening attention (-0.41), mild pullback (-0.24) and macro (-0.15)."
+2016-10-25,100,3,crowd panic,"Composite 0.15 is above the full-position line. Strong trend (0.83) and calm (0.70) outweigh weak attention (-0.40), pullback (-0.25) and macro (-0.16), though the composite is slipping."
+2016-10-26,100,3,crowd panic,"Composite 0.18 is above the full-position mark. Strong trend (0.82) and calm (0.71) outweigh mildly negative macro and attention, and scores are moving slowly."
+2016-10-27,100,4,crowd panic,"Composite 0.20 is above the full-position line. Strong trend (0.80) and calm (0.73) outweigh mildly negative macro and attention, and scores are steady week to week."
+2016-10-28,100,3,crowd panic,"Composite 0.19 is above the full-position line. Strong trend (0.80) and calm (0.71) outweigh weak attention (-0.37) and macro (-0.18), and scores are steady this week."
+2016-11-01,100,3,crowd panic,"Composite 0.19 is above the full-position line. Strong trend (0.79) and calm (0.63) outweigh weak attention (-0.34) and macro (-0.16), and scores are moving slowly."
+2016-11-02,100,3,volatility spike,"Composite 0.20 is above the full-position line. Strong trend (0.76) and calm (0.48) outweigh mildly negative macro and attention, though calm is slipping."
+2016-11-03,100,4,volatility spike,"Composite 0.22 is above the full-position line. Strong trend (0.73), positive pullback and calm outweigh mildly negative macro and attention, though calm has dropped quickly this week."
+2016-11-04,100,4,volatility spike,Composite 0.23 is well above the full-position line. Strong trend (0.69) and a dip (0.43) outweigh fading calm (0.27) and slightly negative macro and attention.
+2016-11-07,100,3,volatility spike,Composite 0.20 is above the full-position line. Strong trend (0.68) and a positive pullback (0.31) outweigh calm's fast drop to 0.21; macro and attention are improving.
+2016-11-08,100,3,volatility spike,"Composite 0.17 is above the full-position line and trend is strong at 0.68. Calm fell fast to 0.14, but macro and attention improved, so I follow the formula."
+2016-11-09,100,3,volatility spike,"Composite 0.18 clears the full-position line; trend 0.65 is strong and pullback 0.2 helps. Calm fell fast from 0.48 to 0.09, but the volatility cap handles that."
+2016-11-10,100,3,volatility spike,"Composite 0.18 is above the full-position line. Trend 0.64 is strong and macro is improving; calm is fading but still positive, so no reason to depart."
+2016-11-11,75,3,volatility spike,"Composite 0.14 allows full size and trend 0.58 is solid, but calm fell from 0.60 to 0.03 and attention is -0.23, so I trim one step."
+2016-11-15,75,3,volatility spike,"Composite 0.09 suggests nearly full, and trend 0.49 and pullback 0.31 support owning. But calm (-0.13) and attention (-0.37) are falling fast, so I trim one step."
+2016-11-16,75,2,volatility spike,"Composite 0.03 implies about 82%. Trend and pullback stay positive, but calm and attention are falling fast, so I round down to 75."
+2016-11-17,50,2,volatility spike,"Formula suggests about 73%, but calm (-0.35) and attention (-0.58) are falling fast and trend is fading. Positive trend and pullback still justify holding half."
+2016-11-18,50,2,volatility spike,"Formula suggests about 72%, but trend, calm and attention are falling fast. Trend is still positive and pullback favors a bounce, so hold half."
+2016-11-21,50,2,trend reversal,"Formula suggests about 70%, but trend is fading fast (0.82 to 0.20) and calm has turned negative (-0.47). Pullback (0.61) supports keeping half."
+2016-11-22,50,2,trend reversal,"Composite -0.06 implies about 60%. Trend is fading fast and calm has turned negative, so I round down to 50; the positive pullback score argues against cutting further."
+2016-11-23,25,2,trend reversal,"Formula suggests about 50%, but trend fell from 0.83 to 0.11 and calm from 0.68 to -0.53 in a month; the positive pullback score keeps a small position."
+2016-11-24,25,2,trend reversal,"Formula suggests about 50%, but trend fell from 0.83 to 0.07 in a month and calm dropped to -0.50. Positive pullback justifies keeping a small position."
+2016-11-25,25,3,trend reversal,"Formula gives about 42%, but trend has dropped from 0.83 to 0.06 in a month and calm is -0.51 and worsening, so I round down."
+2016-11-28,25,3,trend reversal,"Composite -0.16 implies about 35%. Trend has faded from 0.82 to 0.06, calm is -0.53 and macro is slipping, so I round down to 25%."
+2016-11-29,25,3,trend reversal,"Composite -0.18 implies about 30%, so 25%. Trend has faded from 0.80 to 0.06, calm is -0.53 and macro is slipping; nothing justifies holding more."
+2016-11-30,25,3,trend reversal,"Composite -0.19 implies about 27%. Trend has faded from 0.80 to 0.07, calm is -0.48 and macro is slipping, so I hold only a small position."
+2016-12-01,25,3,trend reversal,"Composite -0.17 implies about a one-third position. Trend has faded from 0.79 to 0.07, while calm (-0.42) and macro (-0.31) are negative, so I round down."
+2016-12-02,25,3,trend reversal,"Composite -0.16 implies about 35%. Rounded down because trend fell from 0.76 to 0.05, calm is -0.45 and macro is worsening at -0.37."
+2016-12-05,25,3,trend reversal,"Composite -0.16 implies about 35%. Trend fell from 0.73 to 0.05, calm is -0.45 and macro is worsening at -0.42, so I round down to 25%."
+2016-12-06,25,3,trend reversal,"Composite -0.17 implies about a third invested. Trend has faded to flat (0.04), while calm (-0.43) and worsening macro (-0.47) argue for rounding down to 25%."
+2016-12-07,25,3,trend reversal,"Composite -0.15 implies about 37%. I round down because trend fell from 0.68 to 0.03, macro is worsening at -0.50, and calm is still weak at -0.39."
+2016-12-08,25,3,trend reversal,"Composite -0.14 implies about 40%. I round down because trend sank from 0.68 to 0.04 in a month and macro worsened to -0.50, though calm is recovering."
+2016-12-09,50,2,macro shock,"Composite of -0.14 implies about 40%. Macro is weak at -0.52, but trend is flat at 0.05 and calm is recovering, so I round to half."
+2016-12-12,50,2,trend reversal,"Composite -0.11 maps to about 48%, so half. Macro is weak at -0.52 and trend has faded to 0.05, but calm is recovering, so no reason to depart."
+2016-12-13,50,2,macro shock,"Composite of -0.10 maps to half size. Macro at -0.50 is the main drag, trend is barely positive, and calm has recovered, so no reason to depart."
+2016-12-14,50,2,macro shock,"Composite -0.08 implies about 55%, so hold half. Trend, pullback, calm and attention are near neutral; macro at -0.45 is the main drag, while calm is improving."
+2016-12-15,50,2,macro shock,"Composite -0.05 implies about 62%. I round down because macro is -0.40 and trend has faded to 0.03, while calm, pullback and attention are roughly neutral."
+2016-12-16,75,2,trend reversal,"Composite near zero gives 75% by formula. Calm, pullback and macro are improving, but trend has faded to 0.01 and macro is still negative, so no reason to go higher."
+2016-12-19,75,3,trend reversal,"Composite 0.04 implies about 85%. Rounded down because trend has faded to zero and macro is negative, though calm, pullback and attention are mildly supportive."
+2016-12-20,75,3,trend reversal,"Composite 0.10 just reaches full size, helped by pullback, calm and attention, but trend has slid to -0.02 and macro is -0.32, so I hold slightly less."
+2016-12-21,75,3,trend reversal,"Composite 0.14 supports full size, helped by pullback, calm and attention, but trend has slipped just below zero and macro is still negative, so I hold slightly less."
+2016-12-22,75,3,trend reversal,"Composite 0.17 says full, backed by pullback, calm and attention, but trend has slipped to -0.08 and macro is -0.25, so I hold slightly less."
+2016-12-23,75,3,trend reversal,"Composite 0.20 supports a full position, with pullback, calm and attention improving. Trend has slipped to -0.11 and macro is still negative, so I hold slightly less."
+2016-12-26,100,3,trend reversal,"Composite 0.22 is well above the full-position line and rising; pullback, attention and calm support owning. Slightly negative trend and macro are too mild to override."
+2016-12-27,75,3,trend reversal,"Composite 0.21 supports full size, backed by attention, pullback and calm; trimmed one step because trend has slipped to -0.17 and is still falling, with macro mildly negative."
+2016-12-28,75,3,trend reversal,"Composite 0.19 says full, backed by attention 0.65, pullback 0.35 and calm 0.29. Trimmed one step because trend is negative and still falling, with macro slightly negative."
+2016-12-29,75,3,trend reversal,"Composite 0.17 says full, backed by attention 0.72 and calm 0.30, but trend has slid to -0.18 and pullback is fading, so I hold slightly less."
+2016-12-30,75,3,trend reversal,"Composite 0.15 says full, but it leans on attention (0.77) and calm (0.30). Trend is negative and slipping, macro is slightly negative, so I trim one step."
+2017-01-02,75,3,trend reversal,"Composite 0.13 says full, but it leans on attention (0.81) and calm (0.28); trend, pullback and macro are mildly negative, so I hold slightly less."
+2017-01-03,75,3,trend reversal,"Composite 0.11 barely earns a full position and leans on attention 0.85 and calm 0.25; trend -0.13 and pullback -0.33 are negative, so I hold slightly less."
+2017-01-04,75,2,trend reversal,"Composite 0.10 just reaches full size, but it leans on attention 0.87; trend -0.11 and pullback -0.40 are negative, so I hold slightly less."
+2017-01-05,75,3,trend reversal,"Composite 0.09 implies nearly full, but it leans on attention (0.89) and calm (0.29); trend is slightly negative and pullback (-0.5) shows a sharp run-up, so trim one step."
+2017-01-06,75,2,trend reversal,"Composite 0.11 barely earns a full position and leans on attention 0.90 and calm 0.34; trend -0.07, macro -0.14 and pullback -0.49 disagree, so one step below full."
+2017-01-09,75,2,trend reversal,"Composite 0.11 barely earns a full position and leans on attention 0.85 and calm 0.34; trend -0.06, pullback -0.42 and macro -0.15 disagree, so one step below full."
+2017-01-10,75,2,trend reversal,"Composite 0.10 just reaches full size, but it leans on attention and calm. Flat trend, stretched pullback (-0.46) and slightly negative macro justify one step less."
+2017-01-11,100,3,trend reversal,Composite 0.09 is nearly full size and steady. Calm (0.41) and attention (0.72) support owning; flat trend (-0.01) and the recent run-up (pullback -0.55) limit conviction.
+2017-01-12,75,3,trend reversal,"Composite 0.07 implies about 92%. Calm and attention support owning, but trend is flat, pullback shows a stretched run-up and macro is slightly negative, so I round down."
+2017-01-13,75,3,trend reversal,"Composite 0.07 implies about 92%. Calm and attention support owning, but flat trend, a stretched run-up (pullback -0.63) and fading attention justify rounding down."
+2017-01-16,75,3,trend reversal,"Composite 0.05 implies about 88%. Calm and attention support owning, but flat trend, a stretched run-up (pullback -0.67) and slightly negative macro favor rounding down."
+2017-01-17,75,3,trend reversal,"Formula gives about 90%. Calm (0.48) and attention (0.42) support owning, but trend is barely positive (0.07), pullback is stretched (-0.53) and attention is fading, so I round down."
+2017-01-18,75,3,trend reversal,"Composite 0.06 implies about 90%. Calm 0.47 supports owning, but trend is barely positive, pullback is -0.51 and attention halved this week, so I round down."
+2017-01-19,75,3,trend reversal,"Composite 0.05 implies about 88%. Calm and a slowly improving trend support owning, but stretched pullback, thin trend and fading attention favor rounding down."
+2017-01-20,100,3,trend reversal,"Composite 0.07 implies about 92%, rounded to full. Calm and attention are supportive, trend and macro are improving; negative pullback is fading, though trend is only barely positive."
+2017-01-23,75,3,volatility spike,"Composite 0.06 implies about 90%. Trend is only slightly positive, while calm and attention have slipped this week and pullback is negative, so I round down to 75%."
+2017-01-24,75,3,trend reversal,"Composite 0.04 implies about 85%. Trend is slightly positive and calm supportive, but pullback is negative and attention is fading, so I round down to 75%."
+2017-01-25,75,3,crowd panic,"Composite 0.02 implies about 80%. Trend is improving and calm is positive, but the negative pullback score and fast-fading attention argue against rounding up to full."
+2017-01-27,75,3,trend reversal,"Composite -0.01 implies about 72%. Trend is improving and calm is positive, but the stretched run-up (pullback -0.52) and fading attention argue against a full position."
+2017-01-30,75,3,volatility spike,"Composite -0.03 implies about 68%, rounded to 75. Trend is positive and rising; pullback -0.58 reflects a run-up, while fading calm and attention argue against full size."
+2017-01-31,75,2,volatility spike,"Composite -0.02 implies about 70%, so 75%. Trend is positive and improving, offsetting a stretched pullback score; calm and attention are fading, so not full size."
+2017-02-01,75,3,trend reversal,"Composite 0.01 maps to about 78%. Trend is improving and calm is positive, but the stretched pullback score and fading attention argue against a full position."
+2017-02-02,75,3,trend reversal,"Composite 0.03 implies about 82%, rounded to 75. Rising trend and good calm support owning; stretched pullback score argues against going full, with macro and attention neutral."
+2017-02-03,100,3,trend reversal,"Composite 0.06 implies about 90%. Trend and calm are positive and rising, macro is neutral; only the stretched pullback score (-0.53) argues against, so I round up."
+2017-02-06,100,3,trend reversal,Composite 0.08 implies about 95%. Trend 0.37 and calm 0.55 are rising and macro has turned slightly positive; only pullback -0.6 warns of a stretched run-up.
+2017-02-07,100,3,trend reversal,Composite 0.11 just clears the full-position line. Trend (0.40) and calm (0.61) are rising and macro is improving; only pullback (-0.53) warns of a short-term run-up.
+2017-02-08,100,4,trend reversal,Composite 0.14 is above the full-position line. Trend (0.42) and calm (0.66) are rising and macro has turned positive; only pullback (-0.49) warns of a stretched run-up.
+2017-02-09,100,4,trend reversal,"Composite 0.16 clears the full-position line; trend 0.43 and calm 0.71 are rising, macro is slightly positive. Only pullback at -0.47 objects, and it has been steady."
+2017-02-10,100,4,trend reversal,"Composite 0.18 is above the full-position line. Trend 0.44 and calm 0.75 are rising, macro is mildly helpful; only pullback at -0.51 warns of a stretched run-up."
+2017-02-13,100,4,trend reversal,"Composite 0.17 is above the full-position line; trend, calm and macro are all improving. Only pullback (-0.57) objects, a run-up warning that has persisted for a month."
+2017-02-14,100,4,trend reversal,"Composite 0.17 is above the full-position line and rising. Trend, calm and macro are all improving; only pullback is negative, showing a recent run-up."
+2017-02-15,100,4,trend reversal,"Composite 0.22 is above the full-position line and rising. Trend, calm and macro are positive and improving; only pullback is negative, and it is easing."
+2017-02-16,100,4,trend reversal,"Composite 0.23 is above the full-size line and rising. Trend 0.46, calm 0.78 and macro 0.25 all improved; only pullback -0.34 disagrees, and it is easing."
+2017-02-17,100,4,trend reversal,"Composite 0.22 is above the full-position line and rising. Trend, calm and macro all support owning; only pullback is negative, a mild sign of a recent run-up."
+2017-02-20,100,4,trend reversal,"Composite 0.21 is above the full-position line and rising. Trend 0.49, calm 0.80 and macro 0.23 support owning; only pullback -0.46 warns of a stretched run-up."
+2017-02-21,100,4,trend reversal,"Composite 0.20 is above the full-position line and rising. Trend 0.51, calm 0.80 and macro 0.23 support owning; only pullback -0.54 warns of a stretched run-up."
+2017-02-22,100,4,trend reversal,"Composite 0.19 is above the full-position mark. Strong trend and calm, with mild macro support, outweigh the stretched pullback score, which only warns of a short-term dip."
+2017-02-23,100,4,trend reversal,"Composite 0.18 is above the full-position line. Trend 0.55 and calm 0.81 are strong and rising, macro helps; pullback -0.67 only warns of a short-term run-up."
+2017-02-27,100,4,trend reversal,"Composite 0.22 is above the full-position line and steady. Trend 0.55, calm 0.81 and macro 0.26 support owning; pullback -0.5 only warns of a short-term run-up."
+2017-02-28,100,4,none stands out,"Composite 0.25 is well above the full-size line and rising. Trend, calm and macro all support owning; pullback is mildly negative but improving, and attention is neutral."
+2017-03-01,100,4,trend reversal,"Composite 0.24 is well above the full-position line and rising. Trend, calm and macro all support owning; the negative pullback score only signals a recent run-up."
+2017-03-02,100,4,trend reversal,"Composite 0.26 is well above the full-position line and rising. Strong trend (0.58), calm (0.81) and positive macro (0.30) outweigh a mildly stretched pullback score (-0.32)."
+2017-03-03,100,4,none stands out,"Composite 0.28 is well above the full-position line and rising. Trend 0.58, calm 0.82 and macro 0.28 agree; pullback -0.24 is only a mild, fading drag."
+2017-03-06,100,4,trend reversal,"Composite 0.25 is well above the full-position line and rising. Trend 0.59, calm 0.81 and macro 0.26 support owning; pullback -0.30 only warns of a recent run-up."
+2017-03-07,100,4,none stands out,"Composite 0.25 is well above the full-position line and steady. Strong trend and calm, plus mild macro support, outweigh slightly negative pullback and attention."
+2017-03-08,100,4,none stands out,"Composite 0.26 is well above the full-position line. Strong trend (0.58) and calm (0.77), with mild macro support, outweigh slightly negative pullback and attention."
+2017-03-09,100,4,none stands out,"Composite 0.24 is well above the full-position line. Strong trend (0.59) and calm (0.74) outweigh mildly negative pullback and attention, and scores are moving slowly."
+2017-03-10,100,4,none stands out,"Composite 0.24 is well above the full-position line. Strong trend (0.59) and calm (0.73), with mild macro support, outweigh slightly negative pullback and attention; scores are moving slowly."
+2017-03-14,100,4,trend reversal,"Composite 0.23 is well above the full-position line. Strong trend (0.62) and calm (0.77), with mild macro support, outweigh slightly negative pullback and attention; scores are steady."
+2017-03-15,100,4,trend reversal,"Composite 0.23 is above the full-position mark. Strong trend, calm and mildly positive macro outweigh a stretched pullback score and slightly negative attention; scores are steady."
+2017-03-16,100,4,trend reversal,"Composite 0.24 is well above the full-position line. Strong trend (0.66), calm (0.85) and positive macro (0.31) outweigh a short-term run-up (pullback -0.51) and slightly negative attention."
+2017-03-17,100,4,trend reversal,"Composite 0.24 is well above the full-position line. Trend 0.69, calm 0.87 and macro 0.35 are all rising; pullback -0.57 only warns of a short-term run-up."
+2017-03-20,100,4,trend reversal,"Composite 0.28 is well above the full-position line. Trend 0.70, calm 0.89 and macro 0.39 are all improving; pullback -0.50 only warns of a short-term run-up."
+2017-03-21,100,4,trend reversal,"Composite 0.30 is well above the full-position line. Strong trend, calm and improving macro outweigh a stretched pullback score and slightly negative attention."
+2017-03-22,100,4,none stands out,"Composite 0.36 is well above the full-position line. Trend 0.70, calm 0.92 and macro 0.48 are all rising; pullback -0.22 and attention -0.08 are only mild drags."
+2017-03-23,100,4,none stands out,"Composite 0.37 is well above the full-position line; trend, calm and macro are strong and rising, while pullback and attention are only mildly negative."
+2017-03-24,100,4,none stands out,"Composite 0.37 is well above the full-position mark. Trend 0.71, calm 0.94 and macro 0.55 are strong and rising; pullback -0.26 and attention -0.07 are only mild drags."
+2017-03-27,100,4,none stands out,"Composite 0.40 is well above the full-position line and rising. Trend 0.70, calm 0.93 and macro 0.57 agree; pullback and attention are only slightly negative."
+2017-03-28,100,4,none stands out,"Composite 0.40 is well above the full-position line and rising. Trend 0.70, calm 0.93 and macro 0.58 agree; pullback and attention are only slightly negative."
+2017-03-29,100,4,none stands out,"Composite 0.39 is well above the full-position line. Trend 0.70, calm 0.94 and macro 0.59 are strong and steady; pullback -0.19 and attention -0.07 are only mild drags."
+2017-03-30,100,4,none stands out,"Composite 0.38 is well above the full-position line. Trend, calm and macro are strong and rising; mildly negative pullback and flat attention don't justify cutting."
+2017-03-31,100,4,none stands out,"Composite 0.37 is well above the full-position line; strong trend 0.72, calm 0.93 and macro 0.60 are steady, outweighing a mild pullback score of -0.38."
+2017-04-03,100,4,trend reversal,"Composite 0.37 is well above the full-size line. Strong trend, calm and macro outweigh a negative pullback score, which only signals a short-term run-up."
+2017-04-05,100,4,trend reversal,"Composite 0.37 is well above the full-size mark. Trend, calm and macro are strong and rising; only pullback (-0.57) warns of a short-term run-up, not enough to cut."
+2017-04-06,100,4,trend reversal,"Composite 0.37 is well above the full-size line. Trend 0.77, calm 0.96 and macro 0.61 agree; pullback -0.64 only warns of a short-term run-up."
+2017-04-07,100,4,trend reversal,"Composite 0.42 is well above the full-position line. Trend, calm and macro are strong and steady or rising; only pullback (-0.41) warns of a stretched run-up."
+2017-04-10,100,4,none stands out,"Composite 0.46 is well above the full-position line and rising. Trend 0.76, calm 0.96 and macro 0.57 agree; only a mild run-up (pullback -0.22) disagrees."
+2017-04-11,100,4,none stands out,"Composite 0.45 is well above the full-position mark. Trend, calm and macro are strong, attention is improving, and only pullback is mildly negative."
+2017-04-12,100,4,none stands out,"Composite 0.47 is well above the full-position line. Trend 0.76, calm 0.96 and macro 0.52 agree; the slight negative pullback is fading, so no reason to depart."
+2017-04-13,100,5,none stands out,"Composite 0.50 is well above the full-position line. Trend 0.75, calm 0.96, macro 0.47 and attention 0.31 all support owning; pullback is neutral."
+2017-04-17,100,5,none stands out,"All five scores are positive, led by calm 0.95 and trend 0.73. Composite 0.52 is well above the 0.10 full-position mark and rising, so no reason to depart."
+2017-04-18,100,5,none stands out,"All five scores are positive; composite 0.54 is well above the full-position line, led by calm 0.93 and trend 0.71. Macro slipped but stays supportive."
+2017-04-19,100,5,none stands out,"All five scores are positive, led by calm 0.92 and trend 0.69. Composite 0.54 is well above the full-position line; macro's slip to 0.33 is minor."
+2017-04-20,100,5,none stands out,"Composite 0.52 is far above the full-position line; all five scores are positive, led by calm 0.93 and trend 0.68. Macro is softening but still supportive."
+2017-04-21,100,5,none stands out,"All five scores are positive. Trend 0.67 and calm 0.93 lead, and the 0.52 composite is well above the full-position line. Macro slipped to 0.27 but still supports."
+2017-04-24,100,4,macro shock,"Composite 0.47 is well above the full-position line. Trend 0.68 and calm 0.93 are strong and steady, attention is supportive; macro is fading but still positive."
+2017-04-25,100,4,macro shock,Composite 0.43 is well above the full-size line. Trend 0.70 and calm 0.94 are strong and steady; slipping macro 0.23 and mild pullback -0.13 don't justify cutting.
+2017-04-26,100,4,none stands out,Composite 0.40 is well above the full-position mark. Trend 0.72 and calm 0.94 are strong and steady; pullback -0.27 only reflects a recent run-up.
+2017-04-27,100,4,none stands out,"Composite 0.38 is well above the full-position line. Strong trend and calm, with mildly positive macro and attention, outweigh a negative pullback score after a short run-up."
+2017-04-28,100,4,none stands out,Composite 0.39 is well above the full-position line. Trend 0.75 and calm 0.95 are strong and steady; pullback -0.27 only signals a mild recent run-up.
+2017-05-02,100,4,none stands out,"Composite 0.40 is well above the full-position line. Strong trend (0.76) and calm (0.95), with mildly positive macro and attention, outweigh a small negative pullback (-0.21)."
+2017-05-03,100,4,none stands out,"Composite 0.40 is well above the full-position line. Strong trend (0.76) and calm (0.95), with mildly positive macro and attention, outweigh a slightly negative pullback (-0.18)."
+2017-05-04,100,4,none stands out,Composite 0.38 is well above the full-position line. Strong trend (0.77) and calm (0.95) are steady; mild negative pullback (-0.30) is not enough to cut.
+2017-05-05,100,4,none stands out,"Composite 0.41 is well above the full-position line. Strong trend (0.77) and calm (0.92), with macro and attention mildly positive; the slightly negative pullback (-0.17) is easing."
+2017-05-08,100,4,none stands out,"Composite 0.42 is well above the full-position line. Trend 0.77 and calm 0.91 are strong and steady, macro 0.35 helps, and pullback -0.12 is only a mild drag."
+2017-05-09,100,4,none stands out,"Composite 0.43 is well above the full-size line. Trend 0.76 and calm 0.92 are strong and steady, macro and attention are positive, and pullback is only slightly negative."
+2017-05-10,100,4,none stands out,Composite 0.41 is well above the full-position line and steady for a month. Strong trend (0.78) and calm (0.94) outweigh a mildly negative pullback (-0.25).
+2017-05-11,100,4,none stands out,"Composite 0.38 is well above the full-position line. Strong trend (0.80) and calm (0.95), with steady scores, outweigh a mild run-up shown by pullback (-0.36)."
+2017-05-12,100,4,none stands out,Composite 0.38 is well above the full-position line. Trend 0.80 and calm 0.95 are strong and steady; pullback -0.34 only signals a mild run-up.
+2017-05-15,100,4,trend reversal,Composite 0.37 is well above the full-position line. Strong trend (0.82) and calm (0.96) outweigh a stretched run-up (pullback -0.40); macro and attention stay mildly positive.
+2017-05-16,100,4,trend reversal,"Composite 0.36 is well above the full-position line. Strong trend (0.84) and calm (0.97) outweigh a negative pullback (-0.50), which only signals a short-term run-up."
+2017-05-17,100,4,trend reversal,Composite 0.35 is well above the full-position line. Strong trend (0.86) and calm (0.97) outweigh the stretched run-up shown by pullback (-0.57).
+2017-05-18,100,4,none stands out,"Composite 0.38 is well above the full-position line. Strong trend (0.86) and calm (0.93), with mildly positive macro, outweigh a modest recent run-up (pullback -0.38). Scores are stable."
+2017-05-19,100,4,none stands out,"Composite 0.40 is well above the full-position line. Trend 0.86 and calm 0.93 are strong and steady, macro is mildly helpful; pullback -0.23 is only a small drag."
+2017-05-22,100,4,none stands out,"Composite 0.39 is well above the full-position line. Strong trend (0.86) and calm (0.93) lead, macro and attention are mildly positive, and the slightly negative pullback is easing."
+2017-05-23,100,4,none stands out,"Composite 0.41 is well above the full-position line. Trend 0.84 and calm 0.88 are strong and steady; macro and attention are mildly positive, pullback neutral."
+2017-05-24,100,4,macro shock,"Composite 0.42 is well above the full-position line. Trend 0.83 and calm 0.86 are strong, and no factor is negative, though macro has slipped to 0.12."
+2017-05-25,100,4,macro shock,Composite 0.38 is well above the full-position mark. Strong trend (0.84) and calm (0.88) lead; macro slipped to 0.05 but no factor is negative.
+2017-05-26,100,4,macro shock,Composite 0.35 is well above the full-position line. Strong trend (0.87) and calm (0.89) outweigh a mild pullback drag (-0.15) and macro fading to 0.03.
+2017-05-29,100,4,macro shock,Composite 0.32 is well above the full-position line. Strong trend (0.89) and calm (0.87) outweigh a mild run-up (pullback -0.28) and macro fading to neutral.
+2017-05-30,100,4,none stands out,Composite 0.30 is well above the full-size line. Strong trend (0.91) and calm (0.85) outweigh a mild run-up (pullback -0.39) and flat macro (-0.03).
+2017-05-31,100,4,none stands out,Composite 0.28 is well above the full-position line. Strong trend (0.93) and calm (0.83) outweigh a negative pullback (-0.48) after a run-up and flat macro (-0.05).
+2017-06-01,100,4,trend reversal,Composite 0.28 is well above the full-position line. Strong trend (0.94) and calm (0.84) outweigh a stretched run-up (pullback -0.53) and flat macro (-0.07).
+2017-06-02,100,4,trend reversal,Composite 0.27 is well above the full-position line. Strong trend (0.95) and calm (0.86) outweigh a stretched run-up (pullback -0.61) and slightly softer macro (-0.09).
+2017-06-05,100,4,trend reversal,Composite 0.26 is well above the full-size line. Strong trend (0.96) and calm (0.87) outweigh a stretched run-up (pullback -0.67) and flat macro (-0.09).
+2017-06-06,100,4,trend reversal,Composite 0.30 is well above the full-size line. Strong trend (0.97) and calm (0.87) outweigh a stretched run-up (pullback -0.52) and flat macro (-0.08).
+2017-06-07,100,4,trend reversal,Composite 0.31 is well above the full-position line. Strong trend (0.97) and calm (0.88) outweigh a stretched pullback score (-0.48); macro is near neutral and scores are stable.
+2017-06-08,100,4,trend reversal,Composite 0.33 is well above the full-position line. Strong trend (0.98) and calm (0.88) outweigh a mildly stretched pullback score (-0.42); macro is neutral and scores are steady.
+2017-06-09,100,4,none stands out,Composite 0.32 is well above the full-position line. Trend 0.98 and calm 0.89 are strong and steady; pullback -0.46 only signals a recent run-up.
+2017-06-12,100,4,none stands out,Composite 0.35 is well above the full-position line. Trend 0.98 and calm 0.87 are strong and steady; pullback -0.26 is mild and improving; macro and attention are neutral.
+2017-06-13,100,4,none stands out,"Composite 0.36 is well above the full-position line. Trend 0.98 and calm 0.86 are strong and steady; pullback is only mildly negative, macro and attention neutral."
+2017-06-14,100,4,none stands out,"Composite 0.37 is well above the full-position line. Trend 0.98 and calm 0.86 are strong and steady; pullback, macro and attention are near neutral, so no reason to depart."
+2017-06-15,100,4,none stands out,"Composite 0.40 is well above the full-position line. Trend 0.97 and calm 0.85 are strong and steady; pullback, macro and attention are roughly neutral, so nothing argues for less."
+2017-06-16,100,5,none stands out,"Composite 0.44 is well above the full-size line. Trend 0.96 and calm 0.86 are strong and steady, pullback turned positive, and no factor is negative."
+2017-06-19,100,4,none stands out,"Composite 0.43 is well above the full-position line. Trend (0.97) and calm (0.88) are strong and steady; pullback, macro and attention are mildly positive, so no reason to depart."
+2017-06-20,100,4,none stands out,"Composite 0.42 is well above the full-position line. Trend 0.97 and calm 0.89 are strong and steady, macro and attention mildly positive; pullback -0.11 is only a slight drag."
+2017-06-21,100,5,none stands out,"Composite 0.45 is well above the full-position line. Trend 0.97 and calm 0.89 are strong and steady, macro and attention are improving, and pullback is neutral."
+2017-06-22,100,5,none stands out,"Composite 0.48 is far above the full-position line; trend 0.97 and calm 0.88 are strong and steady, macro and attention are improving, and no factor is negative."
+2017-06-23,100,5,none stands out,"Composite 0.51 is far above the full-position line. Trend 0.95 and calm 0.84 are strong and steady; macro, attention and pullback are all positive."
+2017-06-27,100,5,none stands out,All five scores are positive and the composite of 0.53 is well above the full-size line. Strong trend (0.93) and calm (0.77) lead; calm slipped only slightly.
+2017-06-28,100,5,none stands out,All five scores are positive and the composite of 0.54 is far above the full-size line. Strong trend (0.90) and calm (0.72) lead; calm slipped only slightly.
+2017-06-29,100,5,none stands out,"All five scores are positive and the 0.55 composite is far above the full-size line. Strong trend (0.88) and calm (0.73) lead, despite calm slipping slightly."
+2017-06-30,100,5,none stands out,"All five scores are positive, led by trend 0.87 and calm 0.71. Composite 0.51 is far above the full-position line, and small slips in both don't justify trimming."

@@ -50,9 +50,19 @@ class BacktestResult:
 
 
 def run_backtest(
-    market: pd.DataFrame, factors: pd.DataFrame, cfg: Config, start: str, end: str
+    market: pd.DataFrame,
+    factors: pd.DataFrame,
+    cfg: Config,
+    start: str,
+    end: str,
+    calls: pd.DataFrame | None = None,
 ) -> BacktestResult:
-    """Simulate trading from `start` to `end` (inclusive) starting with all cash."""
+    """Simulate trading from `start` to `end` (inclusive) starting with all cash.
+
+    With `calls` (Claude's saved answer per day, see agent.py) Claude picks the size
+    instead of the formula. A day with no saved answer falls back to the formula.
+    """
+    asked = {} if calls is None else dict(zip(calls.index, calls.itertuples(), strict=True))
     atr = compute_atr(market, cfg.atr_days)
     scores = smoothed(factors, cfg)
     days = market.loc[start:end].index
@@ -126,7 +136,8 @@ def run_backtest(
         acct.peak_equity = max(acct.peak_equity, acct.equity)
         exposure = shares * bar["close"] / acct.equity
         cap = risk.exposure_cap(bar["close"], atr.loc[day], cfg)
-        decision = decide(scores.loc[day].to_dict(), cfg, exposure, cap)
+        call = (asked[day].exposure_pct / 100, asked[day].reason) if day in asked else None
+        decision = decide(scores.loc[day].to_dict(), cfg, exposure, cap, call)
         action, target, reason = decision.action, decision.target, decision.reason
 
         forced = risk.forced_exit_reason(acct, cfg)

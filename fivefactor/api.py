@@ -14,7 +14,6 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt
 
-from fivefactor import analyst
 from fivefactor.config import Config, with_overrides
 from fivefactor.engine import smoothed
 from fivefactor.factors import FACTOR_INFO
@@ -98,32 +97,6 @@ def today() -> dict:
             },
         }
     )
-
-
-@lru_cache(maxsize=1)
-def _review() -> dict:
-    cfg = Config()
-    rules = {
-        k: getattr(cfg, k)
-        for k in ("full_score", "out_score", "rebalance_band", "risk_per_trade", "stop_atr")
-    }
-    state = today()
-    answer = analyst.review({**state, "rules": rules})
-    own = analyst.decide(answer["own_exposure_pct"], state["held"], state["size_cap"], cfg)
-    return {**answer, "own": own, "rules_decision": {k: state[k] for k in ("action", "target")}}
-
-
-@app.get("/api/analyst")
-def analyst_review() -> dict:
-    """Claude's typed review of the latest decision, plus its own decision. Not backtested.
-
-    Takes no input from the caller, so there is nothing for a visitor to inject into
-    the prompt. The answer is cached: one call to Claude per server start.
-    """
-    try:
-        return _review()
-    except analyst.AnalystUnavailable as err:
-        raise HTTPException(503, str(err)) from err
 
 
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
