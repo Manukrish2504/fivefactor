@@ -16,12 +16,14 @@ test on older data, shows how each would have gone.
 
 | Final test, 2009 to 2015 | Return per year | Largest drawdown |
 |---|---|---|
-| Fixed formula | +4.06% | -23.86% |
-| Claude as the trader | +0.42% | -32.43% |
+| Fixed formula | +4.08% | -22.70% |
+| Claude as the trader | +3.81% | -23.30% |
 | Buy and hold | +17.69% | -27.89% |
 
-**Both made money but neither beat buy and hold, and Claude did worse than the formula.** We are
-reporting that plainly. This is version 3 and the fifth test run; the earlier runs, the bugs a review found, and what we changed
+**Both made money, neither beat buy and hold, and Claude matched the formula without beating it.**
+We are reporting that plainly. These figures are a second look at the final test: the first, blind
+runs gave +4.06% (formula) and +0.42% (Claude), and showed that an intraday stop sold into a flash
+crash. Version 4 changed that one rule. This is the sixth test run; the earlier runs, the bugs a review found, and what we changed
 are in the one-pager.
 
 | Today's decision | Claude as the trader |
@@ -78,7 +80,7 @@ Read it in this order; each file is short and does one job.
 | `fivefactor/metrics.py`, `report.py`, `markdown.py` | Statistics, what-if runs, and the written report |
 | `fivefactor/tune.py` | Sensitivity table on the design period; never reads the final test |
 | `fivefactor/api.py` | Web API; `web/` is the page it serves |
-| `tests/` | 28 checks, including two that prove no factor or fill price sees the future |
+| `tests/` | 29 checks, including two that prove no factor or fill price sees the future |
 
 ## Making a small change
 

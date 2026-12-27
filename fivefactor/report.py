@@ -116,6 +116,48 @@ def period_config(cfg: Config, period: str) -> Config:
     return replace(cfg, w_attention=0.0) if period == "holdout" else cfg
 
 
+def luck_test(period: str, trader: str, runs: int = 200, block: int = 21, seed: int = 0) -> dict:
+    """Was the timing skill or luck? Shuffle WHEN the trader held its views, and re-run.
+
+    The trader's inputs (factor scores for the formula, saved answers for Claude) are cut
+    into blocks of about a month and the blocks are put in random order. Each shuffled run
+    keeps the same views, held for the same number of days, but at the wrong times. If the
+    real order does not beat most shuffled orders, the timing added nothing.
+    """
+    start, end, _ = PERIODS[period]
+    cfg = period_config(Config(), period)
+    market, factors = period_data(period)
+    calls = load_calls(period) if trader == "claude" else None
+    views = factors if calls is None else calls  # the table whose rows get shuffled
+    days = views.loc[start:end].index
+    rng = np.random.default_rng(seed)
+
+    def cagr(shuffled: pd.DataFrame) -> float:
+        args = (
+            (shuffled, cfg, start, end) if calls is None else (factors, cfg, start, end, shuffled)
+        )
+        return _stats(run_backtest(market, *args), cfg)["cagr"]
+
+    results = []
+    for _ in range(runs):
+        blocks = np.array_split(np.arange(len(days)), max(1, len(days) // block))
+        order = np.concatenate([blocks[i] for i in rng.permutation(len(blocks))])
+        shuffled = views.copy()
+        shuffled.loc[days] = views.loc[days].to_numpy()[order]
+        results.append(cagr(shuffled))
+    real = cagr(views)
+    return plain(
+        {
+            "runs": runs,
+            "real": real,
+            "beaten": sum(real > r for r in results),
+            "median": float(np.median(results)),
+            "low": min(results),
+            "high": max(results),
+        }
+    )
+
+
 TRADERS = {"rules": "5-factor system (fixed formula)", "claude": "Claude as the trader"}
 
 

@@ -67,7 +67,7 @@ export function renderHonestResult(holdout) {
   const who = holdout.trader === "claude" ? "Claude as the trader" : "the fixed formula";
   byId("honest-result").replaceChildren(
     el("strong", {}, "Does it work? "),
-    `On older data it had never seen (2009 to 2015, run once, four factors because Wikipedia data starts in 2015) ${who} made ${percent(system.cagr)} a year with a worst fall of `
+    `On older data it had never seen (2009 to 2015, four factors because Wikipedia data starts in 2015; a second look after one rule change) ${who} made ${percent(system.cagr)} a year with a worst fall of `
     + `${percent(system.max_drawdown)}. Simply holding the index made ${percent(buyAndHold.cagr)} a year with a worst fall of `
     + `${percent(buyAndHold.max_drawdown)}. Keeping a constant ${percent(system.exposure, 0)} invested, with no decisions at all, made `
     + `${percent(sameExposure.cagr)} with ${percent(sameExposure.max_drawdown)}. `

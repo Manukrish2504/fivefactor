@@ -1,8 +1,8 @@
 # Money and risk
 
 - Paper money only, denominated in Dumroo Coins (DC). Nothing in this repo may place a real order.
-- Every fill pays `cost_per_side`. Stops fill at `min(open, stop)`: a stop is a trigger,
-  not a guaranteed price.
+- Every fill pays `cost_per_side`. The stop fires on a close below it and sells at the next
+  open (`stop_on_close`): a stop is a trigger, not a guaranteed price.
 - Position size is the smaller of what the score asks for (`engine.target_exposure`) and
   `risk.exposure_cap`; it never exceeds `max_exposure` (no borrowing).
 - Limits are checked every day at the close in this order: max total loss, drawdown breaker,

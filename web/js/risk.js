@@ -24,7 +24,7 @@ function rungs({ config, stats, trades, curve, decisions }) {
       limit: config.risk_per_trade,
       actual: -stats.worst_trade_pct,
       outcome: `Worst trade lost ${percent(-stats.worst_trade_pct, 2)}. ${overPlan} of ${stats.trades} trades lost more than planned: `
-        + "costs add a little, and when the market opens below the stop (a gap) we sell at the lower price.",
+        + "the stop acts on the closing price and sells at the next open, so a fall within the day or overnight goes past it.",
     },
     {
       name: "One month",
@@ -67,12 +67,11 @@ function rungRow({ name, rule, limit, actual, outcome }, index) {
 
 function facts({ config, stats, trades }) {
   const stopOuts = trades.filter((trade) => trade.exit_reason.startsWith("Stop-loss hit"));
-  const gapped = stopOuts.filter((trade) => trade.exit_reason.includes("gapped"));
   const items = [
     ["The stop is a safety net, not the exit",
-      `Each trade starts with a stop ${number(config.stop_atr, 1)} ATR below the first buy price (ATR is the average daily price range, here over ${config.atr_days} days). It does not move. Normal exits come from the score: as it falls, the position is cut in steps. After a stop-out the system waits ${config.reentry_wait_days} trading days before buying again.`],
+      `Each trade starts with a stop ${number(config.stop_atr, 1)} ATR below the first buy price (ATR is the average daily price range, here over ${config.atr_days} days). It does not move, and it fires only when the market closes below it. Normal exits come from the score: as it falls, the position is cut in steps. After a stop-out the system waits ${config.reentry_wait_days} trading days before buying again.`],
     [`${stopOuts.length} of ${trades.length} trades ended at the stop`,
-      `${gapped.length} of those opened below the stop, so they sold at a worse price than planned. A stop is a trigger, not a guarantee. An earlier version trailed the stop up behind the price; it kept selling into dips that recovered, so it was dropped.`],
+      "Up to version 3 the stop fired the moment the price touched it. On 5 October 2012 a mistaken order crashed the index 16% for a few minutes, and a stop like that sold at the bottom. A close-only stop ignores such a print, but it lets a real fall run until the close: a stop is a trigger, not a guarantee. An earlier version also trailed the stop up behind the price; it kept selling into dips that recovered, so it was dropped."],
     [`The monthly target is ${signedPercent(config.monthly_target, 0)}`,
       `${stats.months_hit_target} of ${stats.months} months finished at or above it. Version 1 stopped trading for the rest of a month once the target was hit. That sat out the best months, so the target is now a yardstick only.`],
   ];

@@ -7,7 +7,7 @@ import { lineChart } from "./charts.js";
 
 const PERIOD_NOTES = {
   dev: "Design period: every rule and setting was chosen while looking at these years, so expect them to flatter the system.",
-  holdout: "Final test: older data, downloaded only after the rules were frozen, and run once. The NIFTY 50 index stands in for the ETF, and the Wikipedia factor is off because its data starts in 2015. This is the result to trust.",
+  holdout: "Final test: older data, downloaded only after the version 3 rules were frozen. These figures are a second look: one rule (the stop) changed after the first, blind run, which gave +4.06% a year for the formula and +0.42% for Claude. The NIFTY 50 index stands in for the ETF, and the Wikipedia factor is off because its data starts in 2015.",
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
