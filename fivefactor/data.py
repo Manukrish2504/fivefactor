@@ -93,7 +93,7 @@ def load_market(early: bool = False) -> pd.DataFrame:
     out["usdinr"] = _aligned(_read("usdinr", folder)["close"], out.index, lag_days=1)
     out["brent"] = _aligned(_read("brent", folder)["close"], out.index, lag_days=1)
     if early:
-        out["fear_views_7d"] = out["fear_views_90d"] = float("nan")
+        out["fear_views_7d"] = out["fear_views_90d"] = out["insider_buy_share"] = float("nan")
         return out
 
     # Wikipedia: smooth on calendar days (people read on weekends too), then lag two
@@ -102,4 +102,13 @@ def load_market(early: bool = False) -> pd.DataFrame:
     fear = _read("wiki_pageviews")[FEAR_PAGES].sum(axis=1)
     out["fear_views_7d"] = _aligned(fear.rolling(7).mean(), out.index, lag_days=2)
     out["fear_views_90d"] = _aligned(fear.rolling(90).median(), out.index, lag_days=2)
+
+    # Insider disclosures (a candidate factor, see factors.insider). Of the companies whose
+    # senior insiders traded in the last 90 days, the share that were buying. 90 days spans
+    # a full results season, when insiders are barred from trading. Filings can be published
+    # in the evening, so lag a day. The register stops in April 2026: no value after that.
+    filed = _read("insider_trades").asfreq("D").fillna(0)
+    sums = filed.rolling(90).sum()
+    share = _aligned(sums["buyers"] / (sums["buyers"] + sums["sellers"]), out.index, lag_days=1)
+    out["insider_buy_share"] = share.where(out.index <= filed.index.max() + pd.Timedelta(days=1))
     return out

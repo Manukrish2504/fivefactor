@@ -51,6 +51,18 @@ def test_factors_do_not_look_ahead():
     pd.testing.assert_series_equal(full, truncated)
 
 
+def test_candidate_insider_factor_is_bounded_and_does_not_look_ahead():
+    from fivefactor.factors import insider
+
+    market = load_market()
+    score = insider(market)
+    assert (score.dropna().abs() <= 1).all()
+    assert score.loc["2026-06-01":].isna().all()  # the register stops in April 2026
+    cut = market.index[1500]
+    assert insider(market.loc[:cut]).loc[cut] == score.loc[cut]
+    assert load_market(early=True)["insider_buy_share"].isna().all()
+
+
 def test_factor_scores_are_bounded():
     f = compute_factors(load_market())
     assert f.notna().all().all()

@@ -370,6 +370,17 @@ Rows marked "no Wikipedia data" could not be run on the final test and show zero
 
 {_what_ifs(dev, holdout, "One factor alone")}
 
+### A sixth factor we tested and left out: insider buying
+
+Built from NSE's public insider-trading register: of the companies whose promoters, directors
+or key managers traded in the open market over the last 90 days, the share that were buying,
+against its own one-year median. More buying than usual scores positive. Each row gives it one
+factor's seat, with the same rules and weights. A negative Sharpe change means the swap made the
+system worse. The register starts in late 2015 and stops in April 2026, so it cannot be run on
+the final test and would have no opinion today.
+
+{_what_ifs(dev, holdout, "Candidate factor: insider buying")}
+
 ### Decision engine
 
 {_what_ifs(dev, holdout, "Decision engine")}

@@ -6,10 +6,11 @@ import { FACTORS, FACTOR_NAMES, capital, day, judge, millions, number, percent, 
 
 const BLUE = "#0049ff", ORANGE = "#d67a00";
 const VIEWS = [["account", "Account"], ["falls", "Falls"], ["months", "Months"], ["years", "Years"], ["helped", "What helped"]];
-const GROUPS = [["Leave one factor out", "Factors"], ["One factor alone", "One alone"], ["Decision engine", "Engine"], ["Risk rules", "Risk rules"], ["Trading costs", "Costs"]];
+const GROUPS = [["Leave one factor out", "Factors"], ["One factor alone", "One alone"], ["Candidate factor: insider buying", "Insider buying"], ["Decision engine", "Engine"], ["Risk rules", "Risk rules"], ["Trading costs", "Costs"]];
 const GROUP_NOTES = {
   "Leave one factor out": "Take one factor away and run it all again. The bar is the change in Sharpe: if it drops, that factor was earning its place.",
   "One factor alone": "Trade on a single factor. Bars show how its Sharpe differs from all of them together.",
+  "Candidate factor: insider buying": "A sixth factor we tested and left out: how many companies' insiders are buying, from NSE's public register. Each row gives it one factor's seat. Every swap lowered the Sharpe ratio, so it did not earn a place. The register starts in late 2015 and stops in April 2026.",
   "Decision engine": "Swap in the simpler engine from earlier versions.",
   "Risk rules": "Switch off or soften one safety rule.",
   "Trading costs": "The same rules, with cheaper or dearer trading.",

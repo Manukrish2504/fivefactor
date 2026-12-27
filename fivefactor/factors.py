@@ -92,6 +92,25 @@ def attention(m: pd.DataFrame) -> pd.Series:
     return _clip(-surge / (2 * surge.rolling(YEAR).std()))
 
 
+def insider(m: pd.DataFrame) -> pd.Series:
+    """A SIXTH CANDIDATE, TESTED AND LEFT OUT. Are company insiders buying more than usual?
+
+    Input: NSE's public register of insider trades. Each day, of the companies whose
+    promoters, directors or key managers traded in the open market over the last 90 days,
+    the share that were buying. Signal: that share minus its own one-year median, scaled
+    by its one-year volatility. Sign, fixed before testing: more buying than usual scores
+    POSITIVE (Seyhun 1988; Lakonishok & Lee 2001: insiders in aggregate buy before rises).
+
+    Why it is not one of the five: swapped in for each factor in turn on the design
+    period, it lowered the Sharpe ratio every time (see the report). The register also
+    starts in late 2015 and stops in April 2026, so it cannot be tested on the final
+    test and has no opinion today.
+    """
+    half = YEAR // 2
+    gap = m["insider_buy_share"] - m["insider_buy_share"].rolling(YEAR, min_periods=half).median()
+    return _clip(gap / (2 * gap.rolling(YEAR, min_periods=half).std()))
+
+
 # Short descriptions shown in the UI and the report.
 FACTOR_INFO = {
     "trend": {

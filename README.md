@@ -78,7 +78,7 @@ Read it in this order; each file is short and does one job.
 |---|---|
 | `fivefactor/config.py` | Every setting, with the reason for its value. Change behaviour here. |
 | `fivefactor/data.py` | Loads the CSVs, repairs bad bars, lags late-published series |
-| `fivefactor/factors.py` | The five factors, each a function returning a score from -1 to +1 |
+| `fivefactor/factors.py` | The five factors, each a function returning a score from -1 to +1, plus `insider`, a sixth we tested and left out |
 | `fivefactor/engine.py` | Combines scores into a decision and writes the reason |
 | `fivefactor/agent.py` | Claude as the trader: the rulebook prompt, the blind daily state, the saved answers |
 | `fivefactor/risk.py` | Position cap, monthly loss limit, drawdown breaker, kill switch |
@@ -88,7 +88,7 @@ Read it in this order; each file is short and does one job.
 | `fivefactor/api.py` | Web API; `web/` is the page it serves |
 | `web/app.js` | Loads the data once and draws one of five screens |
 | `web/js/` | One file per screen (`today`, `backtest`, `risk`, `trades`, `tryit`), plus the chart and small helpers. Plain JavaScript, no build step. |
-| `tests/` | 30 checks, including two that prove no factor or fill price sees the future |
+| `tests/` | 31 checks, including two that prove no factor or fill price sees the future |
 
 ## Making a small change
 

@@ -22,7 +22,9 @@ The app is five screens, picked from the bar at the top: Today, Backtest, Risk, 
    gap between the two periods is the cost of judging a system on the data it was designed on.
 5. **What helped.** Each factor taken away in turn. Calm and our Wikipedia factor helped in the
    design period. No factor clearly helped in both, and the verdict on trend flipped between
-   versions 3 and 4, so these differences are inside the noise.
+   versions 3 and 4, so these differences are inside the noise. Open **Insider buying**: a sixth
+   factor we built from NSE's insider register, tested in each factor's seat, and left out because
+   every swap made the system worse.
 6. **Risk.** Four limits on one scale: per trade, per month, fall from the peak, total. Three were
    overshot and the page says so, because limits are checked at the close. Tell the flash-crash
    story: on 5 October 2012 a mistaken order crashed the index 16% for minutes and the old
@@ -41,4 +43,4 @@ The app is five screens, picked from the bar at the top: Today, Backtest, Risk, 
    is locked.
 
 In the terminal: `uv run python -m fivefactor today` prints the same decision, and
-`uv run pytest` runs the 30 checks.
+`uv run pytest` runs the 31 checks.

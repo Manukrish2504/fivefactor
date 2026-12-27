@@ -15,13 +15,15 @@ from fivefactor.agent import load_calls
 from fivefactor.backtest import BacktestResult, run_backtest
 from fivefactor.config import DEV_END, DEV_START, FACTORS, HOLDOUT_END, HOLDOUT_START, Config
 from fivefactor.data import load_market
-from fivefactor.factors import compute_factors
+from fivefactor.factors import compute_factors, insider
 
 PERIODS = {
     "dev": (DEV_START, DEV_END, "Design period (every rule was chosen here)"),
     "holdout": (HOLDOUT_START, HOLDOUT_END, "Final test (older data, run once)"),
 }
 NO_WIKI = "no Wikipedia data before 2015"
+NO_INSIDER = "no insider register before 2015"
+CANDIDATE = "Candidate factor: insider buying"
 _ROW_KEYS = ("cagr", "sharpe", "max_drawdown", "trades", "exposure", "total_return")
 
 
@@ -216,6 +218,26 @@ def build_report(cfg: Config, period: str, what_ifs: bool = True, trader: str = 
             s = _stats(run_backtest(market, factors, variant, start, end), variant)
             what_if_rows.append(
                 {"group": group, **_row(name, s), "sharpe_change": s["sharpe"] - stats["sharpe"]}
+            )
+
+        # The sixth factor we tested: give it each factor's seat in turn. Same rules, same weights.
+        candidate = insider(market).fillna(0.0)
+        for f in FACTORS:
+            name = f"insider buying in place of {f}"
+            if no_wiki:
+                blank = {
+                    "group": CANDIDATE,
+                    **_row(name, dict.fromkeys(_ROW_KEYS, 0.0), NO_INSIDER),
+                }
+                what_if_rows.append({**blank, "sharpe_change": 0.0})
+                continue
+            s = _stats(run_backtest(market, factors.assign(**{f: candidate}), cfg, start, end), cfg)
+            what_if_rows.append(
+                {
+                    "group": CANDIDATE,
+                    **_row(name, s),
+                    "sharpe_change": s["sharpe"] - stats["sharpe"],
+                }
             )
 
     dd = metrics.drawdown(result.equity)

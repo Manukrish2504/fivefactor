@@ -252,6 +252,23 @@ Rows marked "no Wikipedia data" could not be run on the final test and show zero
 | macro only | +5.88% | -0.13 | -15.2% | +6.36% | +0.31 | -16.7% |
 | attention only (no Wikipedia data before 2015) | +5.61% | -0.13 | -21.5% | +0.00% | +0.00 | -0.0% |
 
+### A sixth factor we tested and left out: insider buying
+
+Built from NSE's public insider-trading register: of the companies whose promoters, directors
+or key managers traded in the open market over the last 90 days, the share that were buying,
+against its own one-year median. More buying than usual scores positive. Each row gives it one
+factor's seat, with the same rules and weights. A negative Sharpe change means the swap made the
+system worse. The register starts in late 2015 and stops in April 2026, so it cannot be run on
+the final test and would have no opinion today.
+
+| Variant | Design return/yr | Design Sharpe change | Design drawdown | Final test return/yr | Final test Sharpe change | Final test drawdown |
+|---|---|---|---|---|---|---|
+| insider buying in place of trend (no insider register before 2015) | +5.51% | -0.20 | -16.3% | +0.00% | +0.00 | -0.0% |
+| insider buying in place of pullback (no insider register before 2015) | +7.11% | -0.10 | -17.3% | +0.00% | +0.00 | -0.0% |
+| insider buying in place of calm (no insider register before 2015) | +6.55% | -0.16 | -17.8% | +0.00% | +0.00 | -0.0% |
+| insider buying in place of macro (no insider register before 2015) | +7.21% | -0.10 | -17.2% | +0.00% | +0.00 | -0.0% |
+| insider buying in place of attention (no insider register before 2015) | +6.77% | -0.16 | -18.7% | +0.00% | +0.00 | -0.0% |
+
 ### Decision engine
 
 | Variant | Design return/yr | Design Sharpe change | Design drawdown | Final test return/yr | Final test Sharpe change | Final test drawdown |

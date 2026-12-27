@@ -57,6 +57,9 @@ Total-loss switch -20%. Costs 7.5 bps per side; decide at the close, fill at the
 
 ## What we left out, and why
 
+- **Insider buying, a sixth factor:** built from NSE's insider register and given each factor's seat
+  in turn on design data. Every swap cut Sharpe (0.97 to 0.76-0.87) and deepened the worst fall.
+  The register also has nothing before late 2015 or after April 2026.
 - **Short selling:** ETF shorts cannot be held overnight on NSE. **Fitted weights:** would fit noise.
 - **A trailing stop and a stop-at-target rule:** built, tested, removed. They sold into recoveries.
 - **Dates, prices or news for Claude:** look-ahead. **A trained decision model:** too little data.
