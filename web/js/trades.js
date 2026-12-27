@@ -4,6 +4,7 @@ import { bar, chip, el, head, icon, periodPicker, svg } from "./dom.js";
 import { FACTORS, FACTOR_NAMES, day, number, signed, why } from "./format.js";
 
 let chosen = { key: "", trade: 0, step: 0 }; // which trade and which of its orders; reset when `key` changes
+let listScroll = 0; // how far the trade list is scrolled, kept across redraws
 
 /** The buy and sell decisions that make up one trade, from the one that opened it to the one that closed it. */
 function ordersIn(report, trade) {
@@ -52,6 +53,15 @@ export function tradesScreen(view) {
       el("td", {}, String(trade.days_held)),
       el("td", { class: result(trade.pnl) }, signed(trade.pnl, 0)),
       el("td", { class: result(trade.pnl) }, `${signed(trade.pnl_pct_equity * 100, 1)}%`))))));
+
+  list.addEventListener("scroll", () => { listScroll = list.scrollTop; });
+  requestAnimationFrame(() => { // once on the page: stay where the reader was, but keep the chosen row in sight
+    const row = list.querySelector('[aria-selected="true"]');
+    list.scrollTop = listScroll;
+    if (row.offsetTop < list.scrollTop + 40 || row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = row.offsetTop - list.clientHeight / 2;
+    }
+  });
 
   const won = trades.filter((trade) => trade.pnl > 0).length;
   return [

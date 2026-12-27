@@ -26,6 +26,9 @@ runs gave +4.06% (formula) and +0.42% (Claude), and showed that an intraday stop
 crash. Version 4 changed that one rule. This is the sixth test run; the earlier runs, the bugs a review found, and what we changed
 are in the one-pager.
 
+**Watch it:** [docs/demo.mp4](docs/demo.mp4) is a two-minute walk through the running app, with captions and
+no sound. It was recorded from the real app, including a live question to Claude.
+
 | Today | Claude, asked live |
 |---|---|
 | ![Today's decision, the account as 100 dots, and the five factor scores](docs/screenshots/today.png) | ![Claude's live answer, its reason, and exactly what it was sent](docs/screenshots/ask-claude.png) |
@@ -63,7 +66,8 @@ time. `uv run python -m fivefactor.fetch_data` downloads it again (Yahoo Finance
 |---|---|
 | [docs/ONE_PAGER.md](docs/ONE_PAGER.md) | Design, limits, what we left out, and the AI log |
 | [docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md) | Profit by period, win rate, drawdown, results against targets, factor tests |
-| [docs/DEMO.md](docs/DEMO.md) | A three-minute walk through the web app |
+| [docs/demo.mp4](docs/demo.mp4) | Two-minute captioned video of the app |
+| [docs/DEMO.md](docs/DEMO.md) | The script for a three-minute live demo |
 | [agent-os/standards/](agent-os/standards/) | The coding and backtest rules this repo follows |
 
 ## How the code is laid out
