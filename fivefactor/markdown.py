@@ -154,7 +154,7 @@ def _grid(grid: pd.DataFrame) -> str:
         [
             f"{g.buy_threshold:+.2f}",
             f"{g.sell_threshold:+.2f}",
-            _pct(g.risk_per_trade, 0),
+            f"{g.risk_per_trade:.0%}",
             _pct(-g.monthly_loss_limit, 0),
             _pct(g.train_cagr, 2),
             f"{g.train_sharpe:.2f}",

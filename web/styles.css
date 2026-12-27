@@ -10,9 +10,9 @@
 
 :root {
   color-scheme: light;
-  --brand: #2347e8;
+  --brand: #325bff;
   --brand-deep: #1733b8;
-  --amber: #ffbe2e;
+  --amber: #ffbd4a;
   --ink: #0f1b4c;
   --ink-soft: #525d8a;
   --page: #f3f5ff;
@@ -21,13 +21,13 @@
   --line: #d8def7;
   --track: #f0f2fd;         /* empty part of a bar */
 
-  --positive: #2347e8;      /* helps, gains: always with a + sign or a word */
+  --positive: #325bff;      /* helps, gains: always with a + sign or a word */
   --negative: #c8421b;      /* hurts, losses: always with a minus sign or a word */
-  --series-system: #2347e8;
+  --series-system: #325bff;
   --series-benchmark: #e89a00;
   --series-yours: #0a9c86;
 
-  --gain-1: #dce3ff; --gain-2: #a9baff; --gain-3: #2347e8;
+  --gain-1: #dce3ff; --gain-2: #a9baff; --gain-3: #325bff;
   --loss-1: #fbe3da; --loss-2: #f3b29b; --loss-3: #c8421b;
   --on-strong: #ffffff;
 

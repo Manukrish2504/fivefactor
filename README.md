@@ -8,12 +8,12 @@ STAY OUT with the reason. A backtest on 10 years of daily data shows how that wo
 
 | Holdout, 2023 to 2026 | Return per year | Largest drawdown |
 |---|---|---|
-| FiveFactor | +0.38% | -12.93% |
+| FiveFactor | +1.61% | -13.25% |
 | Buy and hold | +9.87% | -15.23% |
 
 **The system did not beat buy and hold.** We are reporting that plainly. An independent review
-found a look-ahead bug after our first holdout run (+5.03% a year); the corrected run is the one
-above. What happened, and what we learned, is in the one-pager.
+found a look-ahead bug after our first holdout run (+5.03% a year); the corrected run gave
++0.38%. We then redesigned on development data only, and the third holdout run is the one above. What happened, and what we learned, is in the one-pager.
 
 ## Run it
 

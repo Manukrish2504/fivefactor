@@ -73,8 +73,8 @@ function facts({ config, stats, trades }) {
       `Each trade starts with a stop ${number(config.stop_atr, 1)} ATR below the price (ATR is the average daily price range, here over ${config.atr_days} days). It rises with the price and never moves down.`],
     [`${stopOuts.length} of ${trades.length} trades ended at the stop`,
       `${gapped.length} of those opened below the stop, so they sold at a worse price than planned. A stop is a trigger, not a guarantee. It also locks in gains: a stop-out can still be a winning trade.`],
-    [`At ${signedPercent(config.monthly_target, 0)} in a month, protect it`,
-      `No new trades for the rest of the month, and the stop tightens to ${number(config.tight_stop_atr, 1)} ATR. ${stats.months_hit_target} of ${stats.months} months finished at or above the target.`],
+    [`The monthly target is ${signedPercent(config.monthly_target, 0)}`,
+      `${stats.months_hit_target} of ${stats.months} months finished at or above it. Version 1 stopped trading for the rest of a month once the target was hit. That cost about 2% a year on development data, so the target is now a yardstick only.`],
   ];
   return items.map(([title, text]) => el("div", {}, el("h3", {}, title), el("p", {}, text)));
 }

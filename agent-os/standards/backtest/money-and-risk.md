@@ -5,7 +5,8 @@
   not a guaranteed price.
 - Position size comes only from `risk.position_size`; it never exceeds `max_exposure` (no borrowing).
 - Limits are checked every day at the close in this order: max total loss, drawdown breaker,
-  monthly loss limit, monthly target. A limit always overrides the factor score.
-- Monthly locks latch: once the target or loss limit is hit, it stays in force until the next month.
+  monthly loss limit. A limit always overrides the factor score.
+- Monthly locks latch: once the loss limit is hit (or the target, when `lock_after_target` is on),
+  it stays in force until the next month.
 - Every decision and every trade carries a written reason.
 - User input from the web UI is validated in `config.with_overrides` and nowhere else.

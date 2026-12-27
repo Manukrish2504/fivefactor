@@ -7,7 +7,7 @@ import { lineChart } from "./charts.js";
 
 const PERIOD_NOTES = {
   dev: "Development period: the rules were designed while looking at these years, so expect them to flatter the system.",
-  holdout: "Holdout period: the rules were fixed before these years were tested. It was run twice: a review found a look-ahead bug after the first run (+5.03% a year), and this is the corrected run. This is the result to trust.",
+  holdout: "Holdout period: the rules were fixed before these years were tested. This is the third run: the first (+5.03% a year) had a look-ahead bug, the second (+0.38%) was the honest result for version 1, and this one follows a redesign made on development data only.",
 };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

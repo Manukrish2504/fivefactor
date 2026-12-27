@@ -11,7 +11,7 @@ const SETTINGS = [
   { key: "sell_threshold", label: "Sell line", hint: "Sell when the score is at or below this. Must be under the buy line.", min: -0.5, max: 0.5, step: 0.05, show: (v) => signed(v) },
   { key: "risk_per_trade", label: "Risk per trade", hint: "Share of the account lost if the first stop is hit.", min: 0.0025, max: 0.05, step: 0.0025, show: (v) => percent(v, 2) },
   { key: "stop_atr", label: "Stop distance", hint: "In ATRs: the average daily price range over 14 days.", min: 0.5, max: 6, step: 0.25, show: (v) => `${number(v)} ATR` },
-  { key: "monthly_target", label: "Monthly target", hint: "No new trades once a month is up this much.", min: 0, max: 0.1, step: 0.005, show: (v) => percent(v) },
+  { key: "monthly_target", label: "Monthly target", hint: "The yardstick: a month at or above this counts as a hit.", min: 0, max: 0.1, step: 0.005, show: (v) => percent(v) },
   { key: "cost_per_side", label: "Cost per side", hint: "Charged on every buy and every sell.", min: 0, max: 0.005, step: 0.00025, show: (v) => percent(v, 3) },
 ];
 const WEIGHTS = Object.keys(FACTOR_NAMES).map((factor) => ({ key: `w_${factor}`, label: FACTOR_NAMES[factor], min: 0, max: 1, step: 0.05 }));

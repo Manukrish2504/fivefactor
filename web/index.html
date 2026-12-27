@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>FiveFactor: a trading decision system that explains itself</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%232347e8'/><path d='M7 21V17M11.5 21V14M16 21V10M20.5 21V15M25 21V12' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23325bff'/><path d='M7 21V17M11.5 21V14M16 21V10M20.5 21V15M25 21V12' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>">
   <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
@@ -148,8 +148,8 @@
         <li><strong>One instrument.</strong> Everything here is about NIFTYBEES. We have not tested it on anything else.</li>
         <li><strong>Idle money earns nothing.</strong> Real cash would earn some interest while the system waits.</li>
         <li><strong>Today's costs, every year.</strong> The current 0.075% per side is applied to all years, though past rates differed.</li>
-        <li><strong>The holdout was run twice.</strong> The first run showed +5.03% a year. An independent review then found that each day's opening fill price had been built from that same day's close, and that the monthly target did not stay locked. We fixed both and report the corrected run. We changed no rule because of it.</li>
-        <li><strong>We ran 20 backtests while choosing settings.</strong> All on development data. Trying more settings makes a lucky result more likely.</li>
+        <li><strong>The holdout has been run three times.</strong> Run 1 showed +5.03% a year, inflated by two bugs an independent review found. Run 2, with the bugs fixed, showed +0.38%. We then redesigned the rules on development data only and ran it a third time. Each extra look makes the figure less trustworthy.</li>
+        <li><strong>We ran about 55 backtests while choosing settings.</strong> All on development data. Trying more settings makes a lucky result more likely.</li>
       </ul>
     </section>
   </main>
