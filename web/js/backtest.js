@@ -13,7 +13,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 export function renderBacktest(report, onPickDay) {
   const { period, stats } = report;
-  byId("period-note").textContent = `${PERIOD_NOTES[period.key]} ${day(period.start)} to ${day(period.end)}.`;
+  byId("period-note").textContent = `Decided by ${report.trader === "claude" ? "Claude" : "the fixed formula"}. ${PERIOD_NOTES[period.key]} ${day(period.start)} to ${day(period.end)}.`;
   byId("backtest-verdict").textContent = verdictText(report.comparison);
   renderTiles(stats, report.sharpe_interval);
   renderEquityChart(report, onPickDay);
@@ -105,12 +105,12 @@ function fallsFromPeak(values, startValue) {
 }
 
 function renderComparison(rows) {
-  const names = ["FiveFactor", "Buy and hold", `Hold a constant ${percent(rows[2].exposure, 0)} invested`];
+  const names = [rows[0].name, "Buy and hold", `Hold a constant ${percent(rows[2].exposure, 0)} invested`];
   byId("comparison-table").replaceChildren(table(
-    "The system against two ways of holding the ETF",
+    "The system against other ways of running the same account",
     ["Approach", "Return per year", "Total return", "Worst fall", "Sharpe ratio", "Money at work", "Trades"],
     rows.map((row, i) => [
-      names[i], percent(row.cagr, 2), signedPercent(row.total_return), percent(row.max_drawdown, 2),
+      names[i] ?? `${row.name} (${row.note})`, percent(row.cagr, 2), signedPercent(row.total_return), percent(row.max_drawdown, 2),
       number(row.sharpe), percent(row.exposure, 0), number(row.trades, 0),
     ])));
 }

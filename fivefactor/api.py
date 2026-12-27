@@ -14,18 +14,30 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt
 
+from fivefactor import agent
 from fivefactor.config import Config, with_overrides
-from fivefactor.engine import smoothed
+from fivefactor.engine import action_for, smoothed
 from fivefactor.factors import FACTOR_INFO
-from fivefactor.report import PERIODS, build_report, period_data, plain
+from fivefactor.report import PERIODS, TRADERS, build_report, period_data, plain
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="Five-Factor Trading Decision System", docs_url="/api/docs", redoc_url=None)
 
 
-@lru_cache(maxsize=2)
-def _default_report(period: str) -> dict:
-    return build_report(Config(), period)
+@lru_cache(maxsize=4)
+def _default_report(period: str, trader: str = "rules") -> dict:
+    return build_report(Config(), period, trader=trader)
+
+
+def _report_or_404(period: str, trader: str) -> dict:
+    if period not in PERIODS or trader not in TRADERS:
+        raise HTTPException(
+            404, f"period is one of {sorted(PERIODS)}, trader one of {sorted(TRADERS)}"
+        )
+    try:
+        return _default_report(period, trader)
+    except ValueError as err:  # Claude was never asked about this period
+        raise HTTPException(404, str(err)) from err
 
 
 class SimulateRequest(BaseModel):
@@ -51,16 +63,19 @@ def meta() -> dict:
         "periods": {
             k: {"start": s, "end": e, "label": label} for k, (s, e, label) in PERIODS.items()
         },
+        "traders": {
+            t: label
+            for t, label in TRADERS.items()
+            if t == "rules" or all(agent.load_calls(p) is not None for p in PERIODS)
+        },
         "currency": "Dumroo Coins (DC). Paper money only.",
     }
 
 
 @app.get("/api/report/{period}")
-def report(period: str) -> dict:
-    """The full backtest report with the frozen default settings."""
-    if period not in PERIODS:
-        raise HTTPException(404, f"period must be one of {sorted(PERIODS)}")
-    return _default_report(period)
+def report(period: str, trader: str = "rules") -> dict:
+    """The full backtest report with the frozen default settings, for either trader."""
+    return _report_or_404(period, trader)
 
 
 @app.post("/api/simulate")
@@ -78,10 +93,10 @@ def simulate(req: SimulateRequest) -> dict:
 
 
 @app.get("/api/today")
-def today() -> dict:
-    """The system's decision at the most recent close in the data, with its inputs."""
+def today(trader: str = "rules") -> dict:
+    """The trader's decision at the most recent close in the data, with its inputs."""
     market, factors = period_data("dev")
-    last = _default_report("dev")["decisions"][-1]
+    last = _report_or_404("dev", trader)["decisions"][-1]
     row = market.iloc[-1]
     return plain(
         {
@@ -97,6 +112,42 @@ def today() -> dict:
             },
         }
     )
+
+
+@lru_cache(maxsize=1)
+def _live_call() -> dict:
+    cfg = Config()
+    _, factors = period_data("dev")
+    scores = smoothed(factors, cfg)
+    state = agent.blind_state(scores, scores.index[-1], cfg)
+    call = agent.ask(state, cfg)
+    saved = agent.load_calls("dev")
+    day = today("claude" if saved is not None else "rules")
+    target = min(call["exposure_pct"] / 100, day["size_cap"])
+    return plain(
+        {
+            **call,
+            "state": state,
+            "target": target,
+            "action": action_for(target, day["held"], cfg),
+            "saved_exposure_pct": None
+            if saved is None
+            else saved["exposure_pct"].get(scores.index[-1]),
+        }
+    )
+
+
+@app.get("/api/agent/live")
+def live_call() -> dict:
+    """Ask Claude now for its decision on the latest day, and show exactly what it was sent.
+
+    Takes no input from the caller, so there is nothing for a visitor to inject into
+    the prompt. The answer is cached: one call to Claude per server start.
+    """
+    try:
+        return _live_call()
+    except agent.AgentUnavailable as err:
+        raise HTTPException(503, str(err)) from err
 
 
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

@@ -11,36 +11,57 @@ import { renderTrades, selectDay } from "./js/trades.js";
 import { setupSimulator } from "./js/simulator.js";
 import { setupAnalyst } from "./js/analyst.js";
 
-const reports = {}; // { dev: report, holdout: report }
+const reports = {}; // { rules: { dev, holdout }, claude: { dev, holdout } }
+const todays = {}; // { rules: decision, claude: decision }
+let meta;
 let period = "holdout";
+let trader = "rules";
+
+const TRADER_LABELS = { claude: "Claude", rules: "Fixed formula" };
+const TRADER_NOTES = {
+  claude: "Claude reads the rulebook and each day's factor scores and picks the position size. It is shown the scores only, "
+    + "never the date or the price, so it cannot remember what the market did next. Code enforces every risk limit.",
+  rules: "A fixed formula turns the average factor score into a position size. Same factors, same risk limits, no AI.",
+};
 
 async function start() {
   drawPeriodToggles();
   highlightCurrentSection();
   try {
-    const [meta, today, dev, holdout] = await Promise.all([
-      getJson("/api/meta"),
-      getJson("/api/today"),
-      getJson("/api/report/dev"),
-      getJson("/api/report/holdout"),
-    ]);
-    Object.assign(reports, { dev, holdout });
-    renderHero(meta, today);
-    renderHonestResult(holdout);
-    setupAnalyst();
-    renderFactors(meta, today, reports);
-    renderPeriod();
-    setupSimulator(meta, dev);
+    meta = await getJson("/api/meta");
+    const traders = Object.keys(meta.traders);
+    await Promise.all(traders.map(async (who) => {
+      const [today, dev, holdout] = await Promise.all([
+        getJson(`/api/today?trader=${who}`),
+        getJson(`/api/report/dev?trader=${who}`),
+        getJson(`/api/report/holdout?trader=${who}`),
+      ]);
+      todays[who] = today;
+      reports[who] = { dev, holdout };
+    }));
+    drawTraderToggle(traders);
+    setupAnalyst(Boolean(reports.claude));
+    renderFactors(meta, todays.rules, reports.rules);
+    renderTrader();
+    setupSimulator(meta, reports.rules.dev);
   } catch (error) {
     showLoadError(error);
   }
 }
 
+/** Redraw everything that depends on who decides: Claude or the fixed formula. */
+function renderTrader() {
+  byId("trader-note").textContent = TRADER_NOTES[trader];
+  renderHero(meta, todays[trader]);
+  renderHonestResult(reports[trader].holdout);
+  renderPeriod();
+}
+
 /** Redraw every section that depends on the Design / Final test choice. */
 function renderPeriod() {
-  const report = reports[period];
+  const report = reports[trader][period];
   renderBacktest(report, inspectDay);
-  renderWhatIfs(report);
+  renderWhatIfs(reports.rules[period]); // the what-ifs change the formula's settings
   renderRisk(report);
   renderTrades(report);
 }
@@ -66,8 +87,25 @@ function drawPeriodToggles() {
   }
 }
 
+function drawTraderToggle(traders) {
+  const box = document.querySelector("[data-trader-toggle]");
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Who decides");
+  box.replaceChildren(...traders.map((who) =>
+    el("button", {
+      type: "button",
+      "aria-pressed": String(who === trader),
+      "data-trader": who,
+      onclick: () => {
+        trader = who;
+        for (const button of box.children) button.setAttribute("aria-pressed", String(button.dataset.trader === who));
+        renderTrader();
+      },
+    }, TRADER_LABELS[who])));
+}
+
 function choosePeriod(key) {
-  if (!reports[key]) return; // still loading
+  if (!reports[trader]) return; // still loading
   period = key;
   for (const button of document.querySelectorAll("[data-period]")) {
     button.setAttribute("aria-pressed", String(button.dataset.period === key));

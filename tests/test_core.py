@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fivefactor import risk
+from fivefactor import agent, risk
 from fivefactor.backtest import run_backtest
 from fivefactor.config import FACTORS, Config, with_overrides
 from fivefactor.data import load_market, repair_split_glitches
@@ -247,3 +247,28 @@ def test_early_data_has_clean_bars_and_no_attention_score():
     assert market["close"].pct_change().abs().max() < 0.2  # NSE halts the index at 20%
     assert (market["low"] <= market[["open", "close"]].min(axis=1)).all()
     assert (compute_factors(market)["attention"] == 0).all()  # no Wikipedia data: no opinion
+
+
+def test_claude_picks_the_size_but_code_keeps_the_risk_cap():
+    scores = dict.fromkeys(FACTORS, -1.0)  # the formula would hold nothing
+    d = decide(scores, CFG, exposure=0.0, size_cap=0.6, call=(1.0, "All clear."))
+    assert (d.action, d.target) == (BUY, 0.6)  # Claude asked for 100%, the cap allows 60%
+    assert "All clear." in d.reason
+    assert decide(scores, CFG, 0.5, 0.6, call=(0.0, "Get out.")).action == SELL
+
+
+def test_claude_is_shown_scores_only_and_bad_answers_are_refused(monkeypatch):
+    days = pd.bdate_range("2020-01-01", periods=30)
+    scores = pd.DataFrame(0.5, index=days, columns=list(FACTORS))
+    state = agent.blind_state(scores, days[-1], replace(CFG, w_attention=0.0))
+    assert set(state) == {"factors", "composite"}  # no date, no price, no ticker
+    assert "2020" not in str(state)
+    assert state["factors"]["attention"] is None  # a factor without data is hidden, not 0
+
+    good = {"exposure_pct": 75, "conviction": 3, "main_risk": "macro shock", "reason": "Fine."}
+    monkeypatch.setattr(agent, "transport", lambda: "cli")
+    monkeypatch.setattr(agent, "_ask_cli", lambda system, prompt: good)
+    assert agent.ask(state, CFG) == good
+    monkeypatch.setattr(agent, "_ask_cli", lambda system, prompt: {**good, "exposure_pct": 300})
+    with pytest.raises(agent.AgentUnavailable):  # off the menu: refused, never traded
+        agent.ask(state, CFG)

@@ -63,13 +63,15 @@ function compositeRow(score, buy, sell) {
 }
 
 export function renderHonestResult(holdout) {
-  const [system, buyAndHold, sameExposure] = holdout.comparison;
+  const [system, buyAndHold, sameExposure, other] = holdout.comparison;
+  const who = holdout.trader === "claude" ? "Claude as the trader" : "the fixed formula";
   byId("honest-result").replaceChildren(
     el("strong", {}, "Does it work? "),
-    `On older data it had never seen (2009 to 2015, run once, four factors because Wikipedia data starts in 2015) the system made ${percent(system.cagr)} a year with a worst fall of `
+    `On older data it had never seen (2009 to 2015, run once, four factors because Wikipedia data starts in 2015) ${who} made ${percent(system.cagr)} a year with a worst fall of `
     + `${percent(system.max_drawdown)}. Simply holding the index made ${percent(buyAndHold.cagr)} a year with a worst fall of `
     + `${percent(buyAndHold.max_drawdown)}. Keeping a constant ${percent(system.exposure, 0)} invested, with no decisions at all, made `
-    + `${percent(sameExposure.cagr)} with ${percent(sameExposure.max_drawdown)}. `,
+    + `${percent(sameExposure.cagr)} with ${percent(sameExposure.max_drawdown)}. `
+    + (other ? `${holdout.trader === "claude" ? "The fixed formula" : "Claude as the trader"} made ${percent(other.cagr)} with ${percent(other.max_drawdown)}. ` : ""),
     el("a", { href: "#backtest" }, "See the backtest"));
 
   const [low, high] = holdout.sharpe_interval;

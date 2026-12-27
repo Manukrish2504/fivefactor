@@ -52,3 +52,13 @@ def test_today_explains_itself():
     body = client.get("/api/today").json()
     assert body["action"] in {"BUY", "SELL", "HOLD", "STAY OUT"}
     assert body["reason"] and len(body["scores"]) == 5
+
+
+def test_claude_endpoints_fail_closed(monkeypatch):
+    from fivefactor import agent, api
+
+    assert client.get("/api/report/dev?trader=nobody").status_code == 404
+    api._live_call.cache_clear()
+    monkeypatch.setattr(agent, "transport", lambda: None)  # no route to Claude
+    assert client.get("/api/agent/live").status_code == 503
+    api._live_call.cache_clear()

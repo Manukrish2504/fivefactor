@@ -8,11 +8,11 @@ ask      ask Claude for its decision on every day not yet answered (saved in dat
 import sys
 from pathlib import Path
 
+from fivefactor.agent import fill_calls, load_calls
 from fivefactor.config import Config
 from fivefactor.engine import decide, smoothed
 from fivefactor.factors import atr
 from fivefactor.markdown import render_report
-from fivefactor.agent import fill_calls
 from fivefactor.report import PERIODS, build_report, period_config, period_data
 from fivefactor.risk import exposure_cap
 from fivefactor.tune import run_grid
@@ -35,8 +35,13 @@ def today() -> None:
 
 
 def report() -> None:
-    reports = {p: build_report(Config(), p) for p in ("dev", "holdout")}
-    REPORT_PATH.write_text(render_report(reports["dev"], reports["holdout"], run_grid()))
+    periods = ("dev", "holdout")
+    reports = {p: build_report(Config(), p) for p in periods}
+    claude = None
+    if all(load_calls(p) is not None for p in periods):
+        claude = {p: build_report(Config(), p, trader="claude") for p in periods}
+    text = render_report(reports["dev"], reports["holdout"], run_grid(), claude)
+    REPORT_PATH.write_text(text)
     print(f"Wrote {REPORT_PATH}")
 
 

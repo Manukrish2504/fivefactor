@@ -5,7 +5,8 @@ long or flat, daily data, paper money in Dumroo Coins (DC).
 
 **Result in one line:** on older data it had never seen (2009 to 2015) the system made +4.06% a
 year, against +17.69% for buy and hold. It makes money and cuts risk in rough markets, but its
-timing does not beat simply holding the same amount of the index.
+timing does not beat simply holding the same amount of the index. With Claude making the daily
+decision instead of the formula, tested blind on the same data, it made +0.42%.
 
 ## Design
 
@@ -32,12 +33,12 @@ of the final test.
 costs about 3% of equity. Monthly target +1% (a yardstick). Monthly loss limit -4%, then flat
 until next month. Drawdown breaker -12% with a 20-day cool-off. Total-loss switch at -20%.
 
-**AI analyst.** On request, Claude reads the day's numbers, reviews the rules' decision with
-typed answers (agree or not, how clear-cut, which factors conflict, biggest risk) and makes its
-own: a position size from a fixed menu. Code caps that size with the same risk rule and turns it
-into an order, so Claude cannot take more risk than the rules. The typed-answer idea comes from
-"system one" decision models such as Jev. Claude's decision is shown beside the rules' for the
-latest day only. It is not in the backtest and has no track record.
+**Claude as the trader.** A second decision engine on the same factors. Each day Claude gets the
+rulebook and the factor scores (now, a week ago, a month ago) and picks the size from a menu:
+0, 25, 50, 75 or 100%. It never sees the date, the price or the ticker, so it cannot recall what
+the market did next. That is what makes backtesting it fair. Code keeps the risk cap, the stop
+and the loss limits; Claude cannot override them. Its 4,101 answers are saved in `data/agent/`
+and replayed, so the backtest runs without Claude. The formula stays the default: it tested better.
 
 **Backtest.** Decide at the close, fill at the next open, 7.5 bps cost per side, stops fill at the
 open when the market gaps.
@@ -45,8 +46,10 @@ open when the market gaps.
 | | Return per year | Largest drawdown | Sharpe | Months at target |
 |---|---|---|---|---|
 | Design period, 2016-07 to 2026-12 | +7.53% | -14.28% | 0.95 | 55 of 126 |
+| Claude as the trader, same period | +7.81% | -15.53% | 0.97 | 53 of 126 |
 | Buy and hold, same period | +12.42% | -36.34% | 0.90 | |
 | **Final test, 2009-04 to 2015-06** | **+4.06%** | **-23.86%** | **0.47** | **24 of 75** |
+| Claude as the trader, same period | +0.42% | -32.43% | 0.09 | 22 of 75 |
 | Buy and hold, same period | +17.69% | -27.89% | 0.94 | |
 | Constant 53% invested, same period | +9.48% | -15.34% | 0.94 | |
 
@@ -54,10 +57,18 @@ open when the market gaps.
 
 - **This is the fourth test.** Versions 1 and 2 were tested on 2023 to 2026 three times (+5.03%
   with bugs, +0.38%, +1.61%). That period then became design data. Version 3 was committed, older
-  data was downloaded, and it was run once.
+  data was downloaded, and it was run once. Claude's run was a second look at that same
+  data, with its prompt committed first.
 - **The final test differs from the design period.** It trades the NIFTY 50 index itself (the
   ETF's early history is patchy) and uses four factors (no Wikipedia data).
 - **The timing did not add return.** It lost to a constant 53% position on the final test.
+- **Claude did worse than the formula on the final test.** About two thirds of the gap is one
+  day. On 5 October 2012 a mistaken order crashed the NIFTY 16% for a few minutes. Claude's
+  position had its stop inside that range and lost 10.6% of the account; the formula's stop sat
+  lower and survived. That is luck, in both directions. Neither trader showed timing skill.
+- **Claude does not always repeat itself.** Asked again, it gave the same size on 120 of 120
+  random days, but on only 19 of 24 days where its answer had just changed. The saved answers
+  are one draw. Hiding the date also does not hide what Claude knows about markets in general.
 - **The drawdown breaker does not cap losses.** It trips at -12%, waits, and can trip again: the
   final test fell 23.9% from its peak.
 - **The result is fragile.** Changing costs alone moves the final-test return between 1.3% and
@@ -70,9 +81,10 @@ open when the market gaps.
 - **Fitted factor weights.** Five weights on ten years of data would fit noise.
 - **A trailing stop and a stop-trading-at-target rule.** Both were built, tested and removed: they
   sold into dips that recovered and sat out the best months.
-- **An LLM or a trained model in the backtest.** An LLM has read about every market move in
-  our data, so backtesting it is look-ahead. The open-source Jev model ships untrained, and we
-  have about 2,500 rows and no unseen data left to train and test one.
+- **Giving Claude dates, prices or news.** It has read about every market move in our data, so
+  that would be look-ahead. We also did not train a decision model: the open-source Jev model
+  ships untrained, and about 2,500 rows are too few.
+- **Retuning Claude's prompt after its test.** It was committed, run once, and reported.
 - **A fifth redesign.** No unseen data is left to test it on.
 - **Interest on idle cash, tax, historical cost rates, FII flows, Google Trends.**
 
@@ -88,10 +100,10 @@ A second Claude instance reviewed the backtest without seeing the first one's co
 | **Version 1 needed positive evidence to buy** and sat in cash 61% of the time. | Version 2 lowered the lines: +1.61%. |
 | **Version 2 went all in or all out on a noisy daily score, with a trailing stop.** It kept selling dips. | Version 3: smoothed score, graded size, fixed stop. |
 | Offered to keep tuning on the 2023 to 2026 test after three looks. | Rejected. We moved to older, unseen data instead. |
-| Was asked to put an LLM in the decision loop to lift results. | Rejected for the backtest as look-ahead. Built a live analyst that decides inside the risk cap, labelled untested. |
+| Said an LLM trader could not be backtested fairly, then that it "would improve results". | We asked for it anyway. Fair test found: hide the date and price, save every answer. It did not improve results; reported as is. |
 | Used Yahoo's raw ETF bars; freak prints hit stops. | Rebuilt open, high and low from the index. |
 | Guessed costs at 15 bps per side; proposed a +2% monthly target. | 7.5 bps (ETF delivery STT is 0.001%); target +1%. |
 | Wrote "smaller drawdown" and "the rules held up" when the numbers said otherwise. | Report text is generated from the figures. |
 
 About 170 backtests were run on design data. Rules were committed before every test run
-(`e4c514b`, `c0766bc`, `8abe209`, `d187b6e`).
+(`e4c514b`, `c0766bc`, `8abe209`, `d187b6e`, and `8c0ba42` for Claude's prompt).

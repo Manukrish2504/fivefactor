@@ -3,17 +3,32 @@
 A five-factor trading decision system for the NIFTYBEES ETF (NIFTY 50) on NSE.
 Entry for Dumroo Hackathon 2026, Problem 1 (Finance). Paper money only: all amounts are Dumroo Coins (DC).
 
-Each day it scores five factors, combines them into one number, and says BUY, SELL, HOLD or
-STAY OUT with the reason. A backtest on 10 years of daily data shows how that would have gone.
+Each day it scores five factors and says BUY, SELL, HOLD or STAY OUT with the reason. Two traders
+can make that call from the same scores, inside the same risk limits:
+
+- **Claude as the trader.** Claude reads the rulebook and the day's scores and picks the position
+  size. It is shown scores only (no date, price or ticker), so it can be backtested without it
+  remembering what happened next. Its answers are saved in `data/agent/`.
+- **The fixed formula.** The average score maps straight to a position size. No AI.
+
+Code, not Claude, enforces every risk rule. A backtest on 10 years of daily data, plus a final
+test on older data, shows how each would have gone.
 
 | Final test, 2009 to 2015 | Return per year | Largest drawdown |
 |---|---|---|
-| FiveFactor | +4.06% | -23.86% |
+| Fixed formula | +4.06% | -23.86% |
+| Claude as the trader | +0.42% | -32.43% |
 | Buy and hold | +17.69% | -27.89% |
 
-**The system made money but did not beat buy and hold.** We are reporting that plainly. This is
-version 3 and the fourth test run; the earlier runs, the bugs a review found, and what we changed
+**Both made money but neither beat buy and hold, and Claude did worse than the formula.** We are
+reporting that plainly. This is version 3 and the fifth test run; the earlier runs, the bugs a review found, and what we changed
 are in the one-pager.
+
+| Today's decision | Claude as the trader |
+|---|---|
+| ![Today's decision with the five factor scores](docs/screenshots/today.png) | ![The same day decided by Claude](docs/screenshots/claude-trader.png) |
+| **Backtest** | **Ask Claude live** |
+| ![Backtest tiles for the final test](docs/screenshots/backtest.png) | ![Claude's live answer and what it was sent](docs/screenshots/ask-claude.png) |
 
 ## Run it
 
@@ -25,15 +40,15 @@ uv run uvicorn fivefactor.api:app --port 8000    # web app at http://localhost:8
 uv run python -m fivefactor today                # today's decision in the terminal
 uv run python -m fivefactor report               # rebuild docs/BACKTEST_REPORT.md
 uv run python -m fivefactor.tune                 # sensitivity table (design period only)
+uv run python -m fivefactor ask                  # ask Claude about any day not yet answered
 uv run pytest && uv run ruff check .             # tests and lint
 ```
 
-**AI analyst (optional).** The "Ask Claude to decide" button sends the latest numbers to Claude.
-Claude reviews the rules' decision with typed answers and makes its own decision: a position size
-from a fixed menu, which code then holds to the same risk cap and turns into an order. It needs one of:
-`ANTHROPIC_API_KEY` set in the environment, or [Claude Code](https://claude.com/claude-code)
-installed and signed in. Without either, everything else works and the button says so. Claude's
-decision is shown next to the rules' decision for the latest day only. It is not in the backtest.
+**You do not need Claude access to run anything above except `ask`.** The backtest replays
+Claude's saved answers. Two things call Claude live: the `ask` command and the "Ask Claude to
+decide" button on the page. They need one of: `ANTHROPIC_API_KEY` set in the environment, or
+[Claude Code](https://claude.com/claude-code) installed and signed in. Without either, the
+button says so and everything else works.
 
 The data is committed in `data/` (2015 on) and `data/early/` (2007 to 2015, for the final test), so everything runs offline and gives the same numbers every
 time. `uv run python -m fivefactor.fetch_data` downloads it again (Yahoo Finance and Wikimedia).
@@ -57,18 +72,20 @@ Read it in this order; each file is short and does one job.
 | `fivefactor/data.py` | Loads the CSVs, repairs bad bars, lags late-published series |
 | `fivefactor/factors.py` | The five factors, each a function returning a score from -1 to +1 |
 | `fivefactor/engine.py` | Combines scores into a decision and writes the reason |
-| `fivefactor/analyst.py` | Optional AI analyst: Claude reviews the decision and makes its own, inside the risk cap |
+| `fivefactor/agent.py` | Claude as the trader: the rulebook prompt, the blind daily state, the saved answers |
 | `fivefactor/risk.py` | Position cap, monthly loss limit, drawdown breaker, kill switch |
 | `fivefactor/backtest.py` | The day-by-day simulation: open, stop check, close |
 | `fivefactor/metrics.py`, `report.py`, `markdown.py` | Statistics, what-if runs, and the written report |
 | `fivefactor/tune.py` | Sensitivity table on the design period; never reads the final test |
 | `fivefactor/api.py` | Web API; `web/` is the page it serves |
-| `tests/` | 26 checks, including two that prove no factor or fill price sees the future |
+| `tests/` | 28 checks, including two that prove no factor or fill price sees the future |
 
 ## Making a small change
 
 - **Change a weight or a limit:** edit the default in `config.py`, or use the "Try it yourself"
   panel in the web app.
+- **Change what Claude is told:** edit `rulebook()` or `blind_state()` in `agent.py`, delete
+  `data/agent/`, and run `ask` again. Old answers belong to the old prompt.
 - **Change a factor:** edit its function in `factors.py`. Keep the score between -1 and +1.
 - **Swap a factor:** add a function, then replace its name in `FACTORS` (`config.py`),
   `_FUNCTIONS` and `FACTOR_INFO` (`factors.py`), `_PHRASES` (`engine.py`) and the `w_` field in `Config`.
