@@ -98,10 +98,19 @@ def today(trader: str = "rules") -> dict:
     market, factors = period_data("dev")
     last = _report_or_404("dev", trader)["decisions"][-1]
     row = market.iloc[-1]
+    scores = smoothed(factors, Config())
+    claude = {}
+    if trader == "claude":  # what Claude was sent for this day, and what it answered
+        answer = agent.load_calls("dev").iloc[-1]
+        claude = {
+            "sent": agent.blind_state(scores, scores.index[-1], Config()),
+            "call": {"exposure_pct": answer["exposure_pct"], "conviction": answer["conviction"]},
+        }
     return plain(
         {
             **last,
-            "scores": smoothed(factors, Config()).iloc[-1].to_dict(),
+            **claude,
+            "scores": scores.iloc[-1].to_dict(),
             "inputs": {
                 "close": row["close"],
                 "sma200": market["close"].rolling(200).mean().iloc[-1],

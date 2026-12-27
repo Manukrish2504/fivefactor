@@ -26,11 +26,13 @@ runs gave +4.06% (formula) and +0.42% (Claude), and showed that an intraday stop
 crash. Version 4 changed that one rule. This is the sixth test run; the earlier runs, the bugs a review found, and what we changed
 are in the one-pager.
 
-| Today's decision | Claude as the trader |
+| Today | Claude, asked live |
 |---|---|
-| ![Today's decision with the five factor scores](docs/screenshots/today.png) | ![The same day decided by Claude](docs/screenshots/claude-trader.png) |
-| **Backtest** | **Ask Claude live** |
-| ![Backtest tiles for the final test](docs/screenshots/backtest.png) | ![Claude's live answer and what it was sent](docs/screenshots/ask-claude.png) |
+| ![Today's decision, the account as 100 dots, and the five factor scores](docs/screenshots/today.png) | ![Claude's live answer, its reason, and exactly what it was sent](docs/screenshots/ask-claude.png) |
+| **Backtest** | **Risk** |
+| ![Account value against holding the index on the final test](docs/screenshots/backtest.png) | ![The four loss limits and what actually happened](docs/screenshots/risk.png) |
+| **Trades** | **Try it** |
+| ![Every trade on a timeline, with the reason for each order](docs/screenshots/trades.png) | ![Switch a factor off and the backtest runs again](docs/screenshots/try-it.png) |
 
 ## Run it
 
@@ -80,16 +82,20 @@ Read it in this order; each file is short and does one job.
 | `fivefactor/metrics.py`, `report.py`, `markdown.py` | Statistics, what-if runs, and the written report |
 | `fivefactor/tune.py` | Sensitivity table on the design period; never reads the final test |
 | `fivefactor/api.py` | Web API; `web/` is the page it serves |
-| `tests/` | 29 checks, including two that prove no factor or fill price sees the future |
+| `web/app.js` | Loads the data once and draws one of five screens |
+| `web/js/` | One file per screen (`today`, `backtest`, `risk`, `trades`, `tryit`), plus the chart and small helpers. Plain JavaScript, no build step. |
+| `tests/` | 30 checks, including two that prove no factor or fill price sees the future |
 
 ## Making a small change
 
-- **Change a weight or a limit:** edit the default in `config.py`, or use the "Try it yourself"
-  panel in the web app.
+- **Change a weight or a limit:** edit the default in `config.py`, or use the "Try it"
+  screen in the web app.
 - **Change what Claude is told:** edit `rulebook()` or `blind_state()` in `agent.py`, delete
   `data/agent/`, and run `ask` again. Old answers belong to the old prompt.
 - **Change a factor:** edit its function in `factors.py`. Keep the score between -1 and +1.
 - **Swap a factor:** add a function, then replace its name in `FACTORS` (`config.py`),
   `_FUNCTIONS` and `FACTOR_INFO` (`factors.py`), `_PHRASES` (`engine.py`) and the `w_` field in `Config`.
+
+- **Change a screen:** each screen is one file in `web/js/`; reload the page, there is no build step.
 
 Then run `uv run pytest` and `uv run python -m fivefactor report`.

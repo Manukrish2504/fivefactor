@@ -1,167 +1,35 @@
 <!doctype html>
-<!-- FiveFactor: the whole page. Static words live here; app.js fills the numbers from /api. -->
+<!-- FiveFactor: the shell. app.js loads the data and draws one screen at a time into <main>. -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="light">
   <title>FiveFactor: a trading decision system that explains itself</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23325bff'/><path d='M7 21V17M11.5 21V14M16 21V10M20.5 21V15M25 21V12' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>">
-  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230049ff'/><path d='M7 21V17M11.5 21V14M16 21V10M20.5 21V15M25 21V12' stroke='white' stroke-width='2.5' stroke-linecap='round'/></svg>">
+  <!-- Inter when online; the system font when not. Nothing else is loaded from outside. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="app.js"></script>
 </head>
-<body>
-  <a class="skip-link" href="#today">Skip to today's decision</a>
+<body class="app">
+  <a class="skip-link" href="#screen">Skip to the content</a>
 
-  <header class="topbar">
-    <div class="topbar-inner">
+  <header class="bar">
+    <div class="bar-in">
       <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0049ff"/><path d="M7 21V17M11.5 21V14M16 21V10M25 21V12" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M20.5 21V15" stroke="#ffc45a" stroke-width="2.5" stroke-linecap="round"/></svg>
         <strong>FiveFactor</strong>
-        <span>Dumroo Hackathon 2026 · Problem 1 entry</span>
       </div>
-      <nav class="section-nav" aria-label="Sections">
-        <a href="#today">Today</a>
-        <a href="#factors">Factors</a>
-        <a href="#backtest">Backtest</a>
-        <a href="#pieces">What helped</a>
-        <a href="#risk">Risk</a>
-        <a href="#trades">Trades</a>
-        <a href="#simulator">Try it</a>
-        <a href="#limits">Limits</a>
-      </nav>
+      <div class="bar-end" id="trader-pick" hidden>
+        <span class="soft">Decided by</span>
+        <div id="trader-toggle"></div>
+      </div>
     </div>
+    <nav class="dock" aria-label="Screens"><div id="nav" class="nav"></div></nav>
   </header>
 
-  <main>
-    <div id="error-banner" class="error-banner" role="alert" hidden></div>
-
-    <section id="today" aria-label="Latest decision">
-      <div class="trader-bar">
-        <span>Who decides?</span>
-        <div class="period-toggle" data-trader-toggle></div>
-        <p id="trader-note" class="note"></p>
-      </div>
-      <div id="hero" class="hero"><p class="loading">Loading the latest decision…</p></div>
-      <p id="honest-result" class="honest-result"></p>
-      <div id="analyst" class="analyst"></div>
-    </section>
-
-    <section id="factors">
-      <h2>The five factors</h2>
-      <p class="intro">Each factor asks one question about the market and answers with a score from −1 (stay away)
-        to +1 (own it). They count equally. To test a factor we remove it and run the backtest again: if results
-        get worse without it, it was helping.</p>
-      <div id="factor-cards" class="factor-cards"><p class="loading">Loading factors…</p></div>
-      <p id="factor-overlap" class="note"></p>
-    </section>
-
-    <section id="backtest">
-      <div class="section-head">
-        <h2>Backtest</h2>
-        <div class="period-toggle" data-period-toggle></div>
-      </div>
-      <p id="period-note" class="intro"></p>
-      <p id="backtest-verdict" class="verdict"></p>
-      <div id="stat-tiles" class="stat-tiles"><p class="loading">Running the backtest…</p></div>
-
-      <div class="panel">
-        <h3>Account value and falls from the peak</h3>
-        <p class="note">Both start with DC 1,000,000. Hover to read any day; click a day to see why the system acted as it did.</p>
-        <div id="equity-chart" class="line-chart"></div>
-      </div>
-
-      <div class="panel">
-        <h3>Against simply holding the ETF</h3>
-        <div id="comparison-table" class="table-scroll"></div>
-      </div>
-
-      <div class="split">
-        <div class="panel">
-          <h3>Return each month</h3>
-          <p id="target-line" class="note"></p>
-          <div id="month-heatmap" class="table-scroll"></div>
-        </div>
-        <div class="panel">
-          <h3>Return each year</h3>
-          <div id="year-bars"></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="pieces">
-      <div class="section-head">
-        <h2>Did each piece help?</h2>
-        <div class="period-toggle" data-period-toggle></div>
-      </div>
-      <p class="intro">Every row changes one thing and runs the whole backtest again. The bar shows how the Sharpe ratio
-        (return earned per unit of ups and downs) moved compared with the full system. A bar to the left means
-        the change made things worse, so the piece we removed was earning its place.</p>
-      <div id="what-if-table" class="panel table-scroll"><p class="loading">Loading comparisons…</p></div>
-    </section>
-
-    <section id="risk">
-      <div class="section-head">
-        <h2>Risk management</h2>
-        <div class="period-toggle" data-period-toggle></div>
-      </div>
-      <p class="intro">Four limits, each wider than the last. If losses get past one, the next steps in.
-        All four are drawn on the same scale: share of the account.</p>
-      <ol id="risk-ladder" class="panel risk-ladder"><li class="loading">Loading limits…</li></ol>
-      <div id="risk-facts" class="risk-facts"></div>
-    </section>
-
-    <section id="trades">
-      <div class="section-head">
-        <h2>Every decision, with its reason</h2>
-        <div class="period-toggle" data-period-toggle></div>
-      </div>
-      <p class="intro">Pick any trading day to see what the system decided at the close. Orders are filled at the next
-        day's opening price, so it never acts on information it could not have had.</p>
-      <div class="panel" id="day-inspector">
-        <div class="day-picker">
-          <label for="day-input">Trading day</label>
-          <button type="button" id="day-previous" aria-label="Previous trading day">‹</button>
-          <input type="date" id="day-input">
-          <button type="button" id="day-next" aria-label="Next trading day">›</button>
-          <span id="day-note" class="note" role="status"></span>
-        </div>
-        <div id="day-detail" class="day-detail"><p class="loading">Loading decisions…</p></div>
-      </div>
-      <h3 id="trade-count">Trade log</h3>
-      <div id="trade-table" class="panel table-scroll trade-scroll" tabindex="0" role="region" aria-labelledby="trade-count"></div>
-    </section>
-
-    <section id="simulator">
-      <h2>Try it yourself</h2>
-      <p class="intro">Change the rules and run the full backtest again. This uses the design period (2016 to 2026) only.
-        The final test is locked out on purpose: once you adjust settings to look good on it, it stops being an honest test.</p>
-      <div class="simulator-layout">
-        <form id="simulator-form" class="panel" novalidate></form>
-        <div class="panel" id="simulator-result">
-          <p id="simulator-status" class="simulator-status" role="status"></p>
-          <div id="simulator-table" class="table-scroll"></div>
-          <div id="simulator-chart" class="line-chart"></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="limits" class="limits">
-      <h2>Honest limits</h2>
-      <ul>
-        <li><strong>Six years cannot prove skill.</strong> <span id="skill-limit">The final test is too short to rule out luck.</span></li>
-        <li><strong>It can only own or not own.</strong> It never bets on falls, so in a long decline the best it can do is sit out.</li>
-        <li><strong>One instrument.</strong> Everything here is about the NIFTY 50, through the NIFTYBEES ETF. We have not tested it on anything else.</li>
-        <li><strong>Idle money earns nothing.</strong> Real cash would earn some interest while the system waits.</li>
-        <li><strong>Today's costs, every year.</strong> The current 0.075% per side is applied to all years, though past rates differed.</li>
-        <li><strong>The final-test figures are a second look.</strong> The first, blind run gave +4.06% a year for the formula and +0.42% for Claude. It showed that a stop which fires on any intraday touch sold into a flash crash, so version 4 fires only on a close below the stop. That change was checked on design data and committed before the rerun, but the rerun is not blind.</li>
-        <li><strong>Six test runs in all.</strong> Versions 1 and 2 were tested on 2023 to 2026 three times (+5.03% with bugs, then +0.38%, then +1.61%). After three looks that period was no longer a fair test, so it became design data. Version 3 was then frozen and run once on 2009 to 2015, then Claude as the trader, then version 4.</li>
-        <li><strong>The final test is not identical to the design period.</strong> It trades the NIFTY 50 index itself, because the ETF's price history that far back is patchy, and it runs on four factors, because Wikipedia pageview data starts in July 2015.</li>
-        <li><strong>The timing has not beaten simply holding the same amount.</strong> On the final test, holding a constant share of the index made more than either trader did. Shuffling when each trader held its views beat the real order more often than not: the formula beat 85 of 200 shuffled runs, Claude 62 of 200. What the system offers is a smaller position in rough markets, not better returns.</li>
-        <li><strong>Claude as the trader matched the formula; it did not beat it.</strong> Claude adds a written judgement, not extra return. It also does not always repeat itself: asked again, it gave the same answer on 120 of 120 random days but changed it on 5 of 24 borderline days. The backtest replays one saved set of answers.</li>
-        <li><strong>We ran about 170 backtests while designing.</strong> All on the design period. Trying more settings makes a lucky result more likely.</li>
-      </ul>
-    </section>
-  </main>
+  <div id="error-banner" class="error-banner" role="alert" hidden></div>
+  <main id="screen" class="screen" tabindex="-1"><p class="soft">Loading the latest decision and both backtests…</p></main>
 </body>
 </html>

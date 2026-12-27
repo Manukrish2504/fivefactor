@@ -1,57 +1,59 @@
-// Turns raw numbers into the words and figures shown on the page. Ratios are fractions: 0.05 is 5%.
+// Number formats and plain words shared by the screens. No page elements are made here.
 
-const MINUS = "\u2212"; // a real minus sign, the same width as a plus
-const MISSING = "–";
+const MINUS = "\u2212";
+const digits = (value, places) => Math.abs(value).toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places });
+const sign = (value, places, plus) => {
+  const rounded = Number(value.toFixed(places));
+  return rounded < 0 ? MINUS : plus && rounded > 0 ? "+" : "";
+};
 
-function fixed(value, decimals) {
-  return Math.abs(value).toLocaleString("en-US", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-}
+/** 1234.5 -> "1,234.50"; negatives get a real minus sign. */
+export const number = (value, places = 2) => sign(value, places, false) + digits(value, places);
+/** Like number(), with a plus sign on gains. */
+export const signed = (value, places = 2) => sign(value, places, true) + digits(value, places);
+/** 0.041 -> "4.1%". */
+export const percent = (value, places = 1) => `${number(value * 100, places)}%`;
+export const signedPercent = (value, places = 1) => `${signed(value * 100, places)}%`;
+/** 1280000 -> "DC 1.28M". */
+export const millions = (coins) => `DC ${number(coins / 1e6, 2)}M`;
+export const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** Sign for a value after rounding, so -0.001 does not show as "−0.00". */
-function signOf(value, decimals, plus) {
-  const rounded = Number(value.toFixed(decimals));
-  if (rounded < 0) return MINUS;
-  return plus && rounded > 0 ? "+" : "";
-}
+/** "2026-12-24" -> "24 Dec 2026". */
+export const day = (iso) => new Date(`${iso}T00:00:00Z`)
+  .toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-export function number(value, decimals = 2) {
-  return value == null ? MISSING : signOf(value, decimals, false) + fixed(value, decimals);
-}
+export const FACTORS = ["trend", "pullback", "calm", "macro", "attention"];
+export const FACTOR_NAMES = {
+  trend: "Trend",
+  pullback: "Pullback",
+  calm: "Calm",
+  macro: "Macro pressure",
+  attention: "Crash attention",
+};
 
-export function signed(value, decimals = 2) {
-  return value == null ? MISSING : signOf(value, decimals, true) + fixed(value, decimals);
-}
-
-export function percent(value, decimals = 1) {
-  return value == null ? MISSING : `${number(value * 100, decimals)}%`;
-}
-
-export function signedPercent(value, decimals = 1) {
-  return value == null ? MISSING : `${signed(value * 100, decimals)}%`;
-}
-
-/** Difference between two percentages, in percentage points. */
-export const signedPoints = (value, decimals = 1) => `${signed(value * 100, decimals)} pts`;
-
-export const coins = (value) => `DC ${number(value, 0)}`;
-export const signedCoins = (value) => signed(value, 0);
-export const millions = (value) => `${number(value / 1e6, 1)}M`;
-
-/** "2026-12-24" -> "24 Dec 2026". Read as UTC so the day never shifts. */
-export function day(isoDate) {
-  return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-  });
+/**
+ * The engine's reason as one sentence. The size part ("Score +0.34 asks for 89%...: buy.")
+ * is shown elsewhere and the factor numbers sit in the bars, so both are dropped here.
+ */
+export function why(reason) {
+  const text0 = reason.replace(/^(?:Score|Claude asks).*?: [a-z, ]+\. /, "");
+  if (reason.startsWith("Claude asks")) return text0; // Claude's own words, left as written
+  let text = text0;
+  const bits = text.split("; ").map((bit) => bit.replace(/ \([+-][\d.]+\)/g, "").replace(/^a sharp/, "there was a sharp").trim());
+  if (bits.length > 1) {
+    const last = bits.pop();
+    text = bits.join(", ") + (bits.length > 1 ? ", and " : " and ") + last;
+  } else {
+    [text] = bits;
+  }
+  return `${capital(text.replace(/\.$/, ""))}.`;
 }
 
 /**
- * Did the system get worse without a piece? Then that piece helped.
- * `change` is the Sharpe change after removing it; under 0.02 is too small to call.
+ * Did removing a piece help or hurt? `change` is the Sharpe of the run without it minus
+ * the full system's, so a drop means the piece was earning its place.
  */
-export function judgeRemoval(change) {
-  if (Math.abs(change) < 0.02) return { style: "neutral", word: "≈ Little difference" };
-  return change < 0 ? { style: "helped", word: "✓ Helped" } : { style: "hurt", word: "✕ Hurt" };
+export function judge(change) {
+  if (Math.abs(change) < 0.02) return { word: "Little difference", style: "chip flat" };
+  return change < 0 ? { word: "Helped", style: "chip" } : { word: "Hurt", style: "chip warn" };
 }

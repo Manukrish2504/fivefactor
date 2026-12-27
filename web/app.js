@@ -1,142 +1,90 @@
-// Entry point: loads the data, remembers which period is selected, and asks each
-// section module to draw itself. No section talks to another except through here.
+// Entry point: loads the data once, remembers what is selected, and draws one screen.
+// Screens never talk to each other; they get `view` and call view.set() to change it.
 
 import { getJson } from "./js/api.js";
-import { byId, el } from "./js/dom.js";
-import { renderFactors, renderHero, renderHonestResult } from "./js/today.js";
-import { renderBacktest } from "./js/backtest.js";
-import { renderWhatIfs } from "./js/whatifs.js";
-import { renderRisk } from "./js/risk.js";
-import { renderTrades, selectDay } from "./js/trades.js";
-import { setupSimulator } from "./js/simulator.js";
-import { setupAnalyst } from "./js/analyst.js";
+import { byId, el, icon, segmented } from "./js/dom.js";
+import { todayScreen } from "./js/today.js";
+import { backtestScreen } from "./js/backtest.js";
+import { riskScreen } from "./js/risk.js";
+import { tradesScreen } from "./js/trades.js";
+import { tryScreen } from "./js/tryit.js";
 
-const reports = {}; // { rules: { dev, holdout }, claude: { dev, holdout } }
-const todays = {}; // { rules: decision, claude: decision }
-let meta;
-let period = "holdout";
-let trader = "rules";
-
-const TRADER_LABELS = { claude: "Claude", rules: "Fixed formula" };
-const TRADER_NOTES = {
-  claude: "Claude reads the rulebook and each day's factor scores and picks the position size. It is shown the scores only, "
-    + "never the date or the price, so it cannot remember what the market did next. Code enforces every risk limit.",
-  rules: "A fixed formula turns the average factor score into a position size. Same factors, same risk limits, no AI.",
+const SCREENS = {
+  today: { label: "Today", draw: todayScreen, icon: ["M9 2.5v2M9 13.5v2M2.5 9h2M13.5 9h2", "M9 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6"] },
+  backtest: { label: "Backtest", draw: backtestScreen, icon: "M2.5 13l4-5 3 3 6-7" },
+  risk: { label: "Risk", draw: riskScreen, icon: "M9 2l6 2.5v4c0 3.5-2.5 6-6 7.5-3.5-1.5-6-4-6-7.5v-4z" },
+  trades: { label: "Trades", draw: tradesScreen, icon: ["M3 5h12M3 9h12M3 13h12"] },
+  try: { label: "Try it", draw: tryScreen, icon: ["M3 5h6M13 5h2M3 13h2M9 13h6", "M11 3v4M7 11v4"] },
 };
 
+const data = { meta: null, todays: {}, reports: {} }; // reports[trader][period]
+const state = { screen: "today", trader: "rules", period: "holdout", day: null };
+
 async function start() {
-  drawPeriodToggles();
-  highlightCurrentSection();
+  window.addEventListener("hashchange", () => set({ screen: screenFromHash() }));
+  state.screen = screenFromHash();
   try {
-    meta = await getJson("/api/meta");
-    const traders = Object.keys(meta.traders);
-    await Promise.all(traders.map(async (who) => {
-      const [today, dev, holdout] = await Promise.all([
-        getJson(`/api/today?trader=${who}`),
-        getJson(`/api/report/dev?trader=${who}`),
-        getJson(`/api/report/holdout?trader=${who}`),
-      ]);
-      todays[who] = today;
-      reports[who] = { dev, holdout };
-    }));
-    drawTraderToggle(traders);
-    setupAnalyst(Boolean(reports.claude));
-    renderFactors(meta, todays.rules, reports.rules);
-    renderTrader();
-    setupSimulator(meta, reports.rules.dev);
+    data.meta = await getJson("/api/meta");
+    await Promise.all(Object.keys(data.meta.traders).map(loadTrader));
+    draw();
   } catch (error) {
-    showLoadError(error);
+    const banner = byId("error-banner");
+    banner.textContent = error.message;
+    banner.hidden = false;
+    byId("screen").replaceChildren();
   }
 }
 
-/** Redraw everything that depends on who decides: Claude or the fixed formula. */
-function renderTrader() {
-  byId("trader-note").textContent = TRADER_NOTES[trader];
-  renderHero(meta, todays[trader]);
-  renderHonestResult(reports[trader].holdout);
-  renderPeriod();
-}
-
-/** Redraw every section that depends on the Design / Final test choice. */
-function renderPeriod() {
-  const report = reports[trader][period];
-  renderBacktest(report, inspectDay);
-  renderWhatIfs(reports.rules[period]); // the what-ifs change the formula's settings
-  renderRisk(report);
-  renderTrades(report);
-}
-
-/** A click on the equity chart jumps to that day's decision. */
-function inspectDay(date) {
-  selectDay(date);
-  byId("day-inspector").scrollIntoView({ block: "center" });
-}
-
-function drawPeriodToggles() {
-  const choices = [["dev", "Design 2016–26"], ["holdout", "Final test 2009–15"]];
-  for (const box of document.querySelectorAll("[data-period-toggle]")) {
-    box.setAttribute("role", "group");
-    box.setAttribute("aria-label", "Test period");
-    box.replaceChildren(...choices.map(([key, label]) =>
-      el("button", {
-        type: "button",
-        "aria-pressed": String(key === period),
-        "data-period": key,
-        onclick: () => choosePeriod(key),
-      }, label)));
+/** Claude's reports exist only once it has been asked (`python -m fivefactor ask`); the formula's always do. */
+async function loadTrader(who) {
+  try {
+    const [today, dev, holdout] = await Promise.all([
+      getJson(`/api/today?trader=${who}`),
+      getJson(`/api/report/dev?trader=${who}`),
+      getJson(`/api/report/holdout?trader=${who}`),
+    ]);
+    data.todays[who] = today;
+    data.reports[who] = { dev, holdout };
+  } catch (error) {
+    if (who === "rules") throw error;
   }
 }
 
-function drawTraderToggle(traders) {
-  const box = document.querySelector("[data-trader-toggle]");
-  box.setAttribute("role", "group");
-  box.setAttribute("aria-label", "Who decides");
-  box.replaceChildren(...traders.map((who) =>
-    el("button", {
-      type: "button",
-      "aria-pressed": String(who === trader),
-      "data-trader": who,
-      onclick: () => {
-        trader = who;
-        for (const button of box.children) button.setAttribute("aria-pressed", String(button.dataset.trader === who));
-        renderTrader();
-      },
-    }, TRADER_LABELS[who])));
+const screenFromHash = () => (location.hash.slice(1) in SCREENS ? location.hash.slice(1) : "today");
+
+function set(patch) {
+  Object.assign(state, patch);
+  if (location.hash.slice(1) !== state.screen) history.replaceState(null, "", `#${state.screen}`);
+  draw();
 }
 
-function choosePeriod(key) {
-  if (!reports[trader]) return; // still loading
-  period = key;
-  for (const button of document.querySelectorAll("[data-period]")) {
-    button.setAttribute("aria-pressed", String(button.dataset.period === key));
-  }
-  renderPeriod();
-}
+const FOCUSABLE = "a, button, input, summary";
 
-function highlightCurrentSection() {
-  const links = [...document.querySelectorAll(".section-nav a")];
-  const observer = new IntersectionObserver((entries) => {
-    const visible = entries.find((entry) => entry.isIntersecting);
-    if (!visible) return;
-    for (const link of links) {
-      const isCurrent = link.hash === `#${visible.target.id}`;
-      link.setAttribute("aria-current", String(isCurrent));
-      if (isCurrent) link.parentElement.scrollLeft = link.offsetLeft - 24;
-    }
-  }, { rootMargin: "-30% 0px -65% 0px" });
-  document.querySelectorAll("main > section").forEach((section) => observer.observe(section));
-}
+function draw() {
+  // Every draw rebuilds the screen, so put keyboard focus back on the control in the same place.
+  const focused = [...document.querySelectorAll(FOCUSABLE)].indexOf(document.activeElement);
+  byId("nav").replaceChildren(...Object.entries(SCREENS).map(([key, { label, icon: paths }]) =>
+    el("a", { href: `#${key}`, "aria-current": key === state.screen && "page" }, icon(paths), label)));
 
-function showLoadError(error) {
-  console.error(error);
-  const banner = byId("error-banner");
-  banner.hidden = false;
-  banner.replaceChildren(
-    el("strong", {}, "The page could not load its data. "),
-    `${error.message} `,
-    el("button", { type: "button", onclick: () => location.reload() }, "Reload"),
-  );
-  document.querySelectorAll(".loading").forEach((node) => node.remove());
+  // The Try it screen always runs the formula, so the choice of trader is hidden there.
+  byId("trader-pick").hidden = state.screen === "try" || !data.reports.claude;
+  byId("trader-toggle").replaceChildren(
+    segmented("Who decides", [["rules", "Formula"], ["claude", "Claude"]], state.trader, (trader) => set({ trader }), "pill"));
+
+  const view = {
+    ...state,
+    meta: data.meta,
+    todays: data.todays,
+    reports: data.reports,
+    report: data.reports[state.trader][state.period],
+    traderName: state.trader === "claude" ? "Claude" : "Formula",
+    set,
+    redraw: draw,
+  };
+  const main = byId("screen");
+  main.className = `screen ${state.screen === "today" ? "today" : ""}`;
+  main.replaceChildren(...[SCREENS[state.screen].draw(view)].flat());
+  if (focused >= 0) document.querySelectorAll(FOCUSABLE)[focused]?.focus({ preventScroll: true });
 }
 
 start();

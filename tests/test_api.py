@@ -54,6 +54,13 @@ def test_today_explains_itself():
     assert body["reason"] and len(body["scores"]) == 5
 
 
+def test_claude_today_shows_what_claude_was_sent():
+    body = client.get("/api/today?trader=claude").json()
+    assert body["call"]["exposure_pct"] in {0, 25, 50, 75, 100}
+    assert set(body["sent"]) == {"factors", "composite"}  # scores only: no date, no price
+    assert "sent" not in client.get("/api/today").json()
+
+
 def test_claude_endpoints_fail_closed(monkeypatch):
     from fivefactor import agent, api
 

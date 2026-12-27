@@ -65,7 +65,8 @@ Total-loss switch -20%. Costs 7.5 bps per side; decide at the close, fill at the
 ## AI log
 
 Claude (Anthropic) wrote the code, tests and documents under our direction. A second Claude
-instance reviewed the backtest without seeing the first one's conclusions.
+instance reviewed the backtest without seeing the first one's conclusions. The web
+interface was rebuilt by Claude from a design we supplied, in plain JavaScript with no build step.
 
 | What AI got wrong | What we changed or rejected |
 |---|---|
