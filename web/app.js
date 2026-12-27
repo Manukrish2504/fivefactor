@@ -9,6 +9,7 @@ import { renderWhatIfs } from "./js/whatifs.js";
 import { renderRisk } from "./js/risk.js";
 import { renderTrades, selectDay } from "./js/trades.js";
 import { setupSimulator } from "./js/simulator.js";
+import { setupAnalyst } from "./js/analyst.js";
 
 const reports = {}; // { dev: report, holdout: report }
 let period = "holdout";
@@ -26,6 +27,7 @@ async function start() {
     Object.assign(reports, { dev, holdout });
     renderHero(meta, today);
     renderHonestResult(holdout);
+    setupAnalyst();
     renderFactors(meta, today, reports);
     renderPeriod();
     setupSimulator(meta, dev);

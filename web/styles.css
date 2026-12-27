@@ -369,3 +369,13 @@ button.primary:hover:not(:disabled) { background: var(--brand-deep); }
   .risk-facts { padding: 28px 4px 0; }
   .contribution { grid-template-columns: 112px 1fr 48px; gap: 8px; }
 }
+
+/* AI second opinion */
+.analyst { margin: 32px 0 0 44px; max-width: 92ch; padding: 22px 24px; border: 1px solid var(--amber); border-radius: 16px; }
+.analyst header { display: flex; align-items: center; gap: 12px; }
+.analyst h3 { margin: 0; }
+.analyst .note { margin: 10px 0 16px; }
+.analyst-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.analyst-facts strong { text-transform: capitalize; }
+.analyst-briefing { margin: 16px 0 8px; font-size: 17px; }
+@media (max-width: 700px) { .analyst { margin-left: 0; } }

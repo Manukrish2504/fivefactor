@@ -4,6 +4,8 @@ Start the app: `uv run uvicorn fivefactor.api:app --port 8000`, then open http:/
 
 1. **Today's decision.** The top of the page shows the action, the score, and the sentence
    explaining it. The five bars are the factor scores behind it.
+   Click **Ask Claude to review this decision**: Claude answers five fixed questions about it.
+   Say why it only reviews: an LLM cannot be backtested honestly, so the rules decide.
 2. **The five factors.** One card each: what it asks, why we chose it, and whether the backtest
    says it helped. Point at the Wikipedia factor: it is our own.
 3. **Backtest, final test.** Read the headline tiles, then the account curve against buy and
@@ -24,4 +26,4 @@ Start the app: `uv run uvicorn fivefactor.api:app --port 8000`, then open http:/
    less. This runs on the design period only; the final test is locked.
 
 In the terminal: `uv run python -m fivefactor today` prints the same decision, and
-`uv run pytest` runs the 25 checks.
+`uv run pytest` runs the 26 checks.
