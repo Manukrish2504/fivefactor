@@ -11,4 +11,4 @@
 - `tune.py` is a sensitivity table on the design period. It is not a search for better settings.
 - The web simulator (`/api/simulate`) runs on the design period only, by design.
 - Every setting tried is logged in the report. A bug fix found after a test run is
-  allowed, but must be listed in the one-page write-up with the before and after numbers.
+  allowed, but must be listed in docs/ONE_PAGER.pdf with the before and after numbers.

@@ -8,7 +8,7 @@ Dumroo Hackathon 2026 · Problem 1 (Finance) · NIFTYBEES ETF on NSE · paper mo
 
 [![checks](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml/badge.svg)](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml)
 
-**[Open the live app](https://fivefactor.vercel.app)** · [Demo video](public/demo.mp4) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
+**[Open the live app](https://fivefactor.vercel.app)** · [Demo video](public/demo.mp4) · [One-page write-up](docs/ONE_PAGER.pdf) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
 
 </div>
 
@@ -227,7 +227,7 @@ Then run `uv run pytest` and `uv run python -m fivefactor report`.
 | Backtest with costs and unseen data | [Results](#results); [docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md) |
 | Profit by period, win rate, drawdown, results against targets | [docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md) |
 | A self-invented or unusual-data factor | Crash attention, from Wikipedia pageviews |
-| Design, limits, what was left out, AI log | The one-page write-up, submitted with the entry as a PDF |
+| Design, limits, what was left out, AI log | [docs/ONE_PAGER.pdf](docs/ONE_PAGER.pdf) |
 | A short demo | [public/demo.mp4](public/demo.mp4); script in [docs/DEMO.md](docs/DEMO.md) |
 
 ## Limits
@@ -239,7 +239,7 @@ Then run `uv run pytest` and `uv run python -m fivefactor report`.
 - Idle cash earns no interest, and today's cost rate is applied to every year.
 
 The full list, what we left out and why, and the log of what AI got wrong along the way are in
-the one-page write-up submitted with the entry.
+the [one-page write-up](docs/ONE_PAGER.pdf).
 
 ---
 
