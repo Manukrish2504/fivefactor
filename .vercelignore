@@ -1,0 +1,9 @@
+# Not needed to run the app, and never to be uploaded.
+.env*
+.venv
+.git
+.github
+docs
+tests
+agent-os
+*.md
