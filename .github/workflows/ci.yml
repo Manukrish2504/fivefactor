@@ -1,4 +1,4 @@
-# Runs on every push: lint, format check and the 31 tests. Needs no secrets and no network data.
+# Runs on every push: lint, format check and the tests. Needs no secrets and no network data.
 name: checks
 on: [push, pull_request]
 jobs:

@@ -4,11 +4,12 @@ Read-only: nothing here places orders or touches real money. The only user input
 is a settings dict for /api/simulate, which is validated in config.with_overrides.
 """
 
+import re
 from dataclasses import asdict
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +22,7 @@ from fivefactor.factors import FACTOR_INFO
 from fivefactor.report import PERIODS, TRADERS, build_report, period_data, plain
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+_KEY_SHAPE = re.compile(r"sk-ant-[A-Za-z0-9_-]{20,200}")
 app = FastAPI(title="Five-Factor Trading Decision System", docs_url="/api/docs", redoc_url=None)
 
 
@@ -69,6 +71,8 @@ def meta() -> dict:
             if t == "rules" or all(agent.load_calls(p) is not None for p in PERIODS)
         },
         "currency": "Indian rupees. Paper money only.",
+        # False on a hosted copy: there, each visitor asks Claude with their own key.
+        "claude_ready": agent.transport() is not None,
     }
 
 
@@ -123,13 +127,12 @@ def today(trader: str = "rules") -> dict:
     )
 
 
-@lru_cache(maxsize=1)
-def _live_call() -> dict:
+def _live_call(api_key: str | None = None) -> dict:
     cfg = Config()
     _, factors = period_data("dev")
     scores = smoothed(factors, cfg)
     state = agent.blind_state(scores, scores.index[-1], cfg)
-    call = agent.ask(state, cfg)
+    call = agent.ask(state, cfg, api_key)
     saved = agent.load_calls("dev")
     day = today("claude" if saved is not None else "rules")
     target = min(call["exposure_pct"] / 100, day["size_cap"])
@@ -146,15 +149,22 @@ def _live_call() -> dict:
     )
 
 
+_own_live_call = lru_cache(maxsize=1)(_live_call)  # the server's own Claude: one call per start
+
+
 @app.get("/api/agent/live")
-def live_call() -> dict:
+def live_call(x_claude_key: str | None = Header(default=None)) -> dict:
     """Ask Claude now for its decision on the latest day, and show exactly what it was sent.
 
-    Takes no input from the caller, so there is nothing for a visitor to inject into
-    the prompt. The answer is cached: one call to Claude per server start.
+    The caller cannot change the prompt, so there is nothing for a visitor to inject.
+    A visitor may send their own Anthropic key in the X-Claude-Key header; the call then
+    runs on their account. The key is used once and is never stored, logged or echoed.
+    Without a key the server's own Claude answers, at most once per server start.
     """
+    if x_claude_key is not None and not _KEY_SHAPE.fullmatch(x_claude_key):
+        raise HTTPException(400, "That does not look like an Anthropic API key (sk-ant-...).")
     try:
-        return _live_call()
+        return _live_call(x_claude_key) if x_claude_key else _own_live_call()
     except agent.AgentUnavailable as err:
         raise HTTPException(503, str(err)) from err
 

@@ -1,6 +1,6 @@
 // Talks to the FastAPI server. Every failure becomes an Error with a readable message.
 
-export const getJson = (path) => request(path);
+export const getJson = (path, headers) => request(path, headers && { headers });
 
 export const postJson = (path, body) => request(path, {
   method: "POST",

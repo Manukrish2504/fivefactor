@@ -35,7 +35,7 @@ Either way, **code enforces every risk limit**. Neither trader can override a st
 | Account | ₹10,00,000 (10 lakh) of paper money |
 | Costs | 0.075% per side, taken off every order |
 | Timing | Decide at the close, fill at the next day's open |
-| Tests | 31 automated checks, including proofs that no factor or fill price sees the future |
+| Tests | 32 automated checks, including proofs that no factor or fill price sees the future |
 
 ## Results
 
@@ -95,127 +95,55 @@ April 2026. The test is in the app and the report.
 
 ## How a decision is made
 
-The whole path from raw data to a logged order, in the order the code runs it each day. Blue boxes are the factors, amber is Claude, orange is a risk limit, and navy is the order itself.
+The whole path from raw data to a logged order, top to bottom, in the order the code runs it each day. Blue is the factors, amber is Claude, orange is the risk limits, and navy is the order itself.
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 560}}}%%
 flowchart TB
-    subgraph S1["1 · DAILY DATA — committed in data/, so results never change"]
-        D1["<b>NIFTYBEES</b><br/>open, high, low, close"]
-        D2["<b>India VIX</b><br/>the market's fear gauge"]
-        D3["<b>USD/INR and Brent crude</b><br/>the rupee and oil"]
-        D4["<b>Wikipedia pageviews</b><br/>four crash articles,<br/>used two days late"]
-    end
+    A["<b>1 · DAILY DATA</b><br/>NIFTYBEES open, high, low, close<br/>India VIX · USD/INR · Brent crude<br/>Wikipedia pageviews of four crash articles, used two days late<br/><i>all committed in data/, so results never change</i>"]
+    B["<b>2 · FIVE FACTORS</b>, each scored from −1 (stay away) to +1 (own it)<br/><b>Trend</b>: close against its 200-day average<br/><b>Pullback</b>: 2-day RSI, inverted, so a sharp dip scores high<br/><b>Calm</b>: where India VIX sits within its last year<br/><b>Macro pressure</b>: 20-day moves in the rupee and oil<br/><b>Crash attention</b> (our own): last week's reading against the 90-day normal"]
+    C["<b>3 · SMOOTH</b><br/>each score is averaged over about two weeks,<br/>so one noisy day cannot flip the decision"]
+    D{"<b>4 · WHO DECIDES?</b><br/>the same scores either way"}
+    E1["<b>Fixed formula</b><br/>Average the five scores, 20% each<br/>−0.30 or lower: hold nothing<br/>+0.10 or higher: full position<br/>in between: a proportional share"]
+    E2["<b>Claude as the trader</b><br/>Sees the scores now, a week ago and a month ago<br/>No date, no price, no ticker<br/>Answers 0, 25, 50, 75 or 100%,<br/>with conviction, main risk and a reason"]
+    E3[("Claude's answer saved in data/agent/<br/>4,101 days, replayed by the backtest")]
+    F["<b>5 · POSITION SIZE</b>, set by code, not by the trader<br/>Risk cap: with the stop 3 ATR away,<br/>a stop-out should cost about 3% of the account<br/>Take the smaller of the trader's size and the cap"]
+    G{"More than 20 points away<br/>from what is held now?<br/>A full exit always counts"}
+    H1["Proposal: <b>BUY</b> or <b>SELL</b><br/>to the new size"]
+    H2["Proposal: <b>HOLD</b><br/>or <b>STAY OUT</b>"]
+    I0["<b>6 · RISK LIMITS</b><br/>checked at every close, for both traders, in this order"]
+    I1["Account down 20% from the starting amount?<br/>→ SELL everything, switched off until a person restarts it"]
+    I2["Down 12% from its peak?<br/>→ SELL everything, sit out 20 trading days"]
+    I3["Down 4% this month?<br/>→ SELL everything, wait for the next month"]
+    I4["Close under the stop, 3 ATR below the first buy?<br/>→ SELL everything, wait 5 trading days"]
+    I5["A BUY while switched off, cooling off or locked for the month?<br/>→ blocked: HOLD or STAY OUT instead"]
+    J["<b>7 · THE ORDER</b><br/>BUY · SELL · HOLD · STAY OUT<br/>with a written reason and the factor scores behind it"]
+    K["Filled at the next day's open<br/>0.075% cost taken off each side"]
+    L[("Logged: every decision, every trade,<br/>the account value each day")]
+    M["<b>8 · WHAT YOU SEE</b><br/>Backtest report: profit by period, win rate, worst fall, results against targets<br/>What-if runs: each factor and each rule removed in turn<br/>The app: Today · Backtest · Risk · Trades · Try it"]
 
-    subgraph S2["2 · FIVE FACTORS — each scores from −1 (stay away) to +1 (own it)"]
-        F1["<b>Trend</b><br/>close against its<br/>200-day average"]
-        F2["<b>Pullback</b><br/>2-day RSI, inverted:<br/>a sharp dip scores high"]
-        F3["<b>Calm</b><br/>VIX rank within<br/>its last year"]
-        F4["<b>Macro pressure</b><br/>20-day moves in<br/>the rupee and oil"]
-        F5["<b>Crash attention</b> · our own<br/>last week's reading against<br/>the 90-day normal"]
-    end
-    D1 --> F1
-    D1 --> F2
-    D2 --> F3
-    D3 --> F4
-    D4 --> F5
-
-    SM["3 · SMOOTH — each score averaged over about two weeks,<br/>so one noisy day cannot flip the decision"]
-    F1 --> SM
-    F2 --> SM
-    F3 --> SM
-    F4 --> SM
-    F5 --> SM
-
-    SM --> WHO{"4 · WHO DECIDES?<br/>same scores either way"}
-
-    subgraph FT["Fixed formula"]
-        T1["Average the five scores,<br/>equal weights of 20% each"]
-        T2["−0.30 or lower: hold nothing<br/>+0.10 or higher: full position<br/>in between: a proportional share"]
-        T1 --> T2
-    end
-    subgraph CT["Claude as the trader"]
-        C1["Blind state: the scores now,<br/>a week ago and a month ago.<br/>No date, no price, no ticker"]
-        C2["Rulebook + blind state go to Claude.<br/>It answers 0, 25, 50, 75 or 100%,<br/>with conviction, main risk and a reason"]
-        C3[("Answer saved in data/agent/<br/>4,101 days, replayed by the backtest")]
-        C1 --> C2 --> C3
-    end
-    WHO -- "formula" --> T1
-    WHO -- "Claude" --> C1
-
-    subgraph S5["5 · POSITION SIZE — code, not the trader"]
-        W["Size the trader wants"]
-        CAP["Risk cap: with the stop 3 ATR away,<br/>a stop-out should cost about 3% of the account"]
-        MIN["Take the smaller of the two"]
-        BAND{"More than 20 points away<br/>from what is held now?<br/>(a full exit always counts)"}
-        W --> MIN
-        CAP --> MIN
-        MIN --> BAND
-    end
-    T2 --> W
-    C3 --> W
-    D1 -. "14-day ATR" .-> CAP
-
-    BAND -- "no" --> KEEP["Proposal: HOLD or STAY OUT"]
-    BAND -- "yes" --> PROP["Proposal: BUY or SELL<br/>to the new size"]
-
-    subgraph S6["6 · RISK LIMITS — checked at every close, for both traders"]
-        G1{"Account down 20%<br/>from the starting amount?"}
-        G2{"Down 12%<br/>from its peak?"}
-        G3{"Down 4%<br/>this month?"}
-        G4{"Close under the stop?<br/>3 ATR below the first buy"}
-        G5{"Is this a BUY while switched off,<br/>cooling off or locked for the month?"}
-        X1["SELL everything.<br/>Switched off until a person restarts it"]
-        X2["SELL everything.<br/>Sit out 20 trading days"]
-        X3["SELL everything.<br/>Wait for the next month"]
-        X4["SELL everything.<br/>Wait 5 trading days"]
-        X5["Buy blocked:<br/>HOLD or STAY OUT"]
-        G1 -- "no" --> G2
-        G2 -- "no" --> G3
-        G3 -- "no" --> G4
-        G4 -- "no" --> G5
-        G1 -- "yes" --> X1
-        G2 -- "yes" --> X2
-        G3 -- "yes" --> X3
-        G4 -- "yes" --> X4
-        G5 -- "yes" --> X5
-    end
-    KEEP --> G1
-    PROP --> G1
-
-    G5 -- "no" --> OK["The proposal stands"]
-
-    subgraph S7["7 · THE ORDER"]
-        ORD["BUY · SELL · HOLD · STAY OUT<br/>with a written reason and the factor scores behind it"]
-        FILL["Filled at the next day's open,<br/>0.075% cost taken off each side"]
-        LOG[("Logged: every decision, every trade,<br/>the account value each day")]
-        ORD --> FILL --> LOG
-    end
-    OK --> ORD
-    X1 --> ORD
-    X2 --> ORD
-    X3 --> ORD
-    X4 --> ORD
-    X5 --> ORD
-
-    subgraph S8["8 · WHAT YOU SEE"]
-        R1["Backtest report<br/>profit by period, win rate,<br/>worst fall, results against targets"]
-        R2["What-if runs<br/>each factor and rule removed in turn"]
-        R3["The app<br/>Today · Backtest · Risk · Trades · Try it"]
-    end
-    LOG --> R1
-    LOG --> R2
-    LOG --> R3
+    A --> B --> C --> D
+    D -- "formula" --> E1
+    D -- "Claude" --> E2 --> E3
+    E1 --> F
+    E3 --> F
+    F --> G
+    G -- "yes" --> H1
+    G -- "no" --> H2
+    H1 --> I0
+    H2 --> I0
+    I0 --> I1 --> I2 --> I3 --> I4 --> I5 --> J --> K --> L --> M
 
     classDef data fill:#eef3ff,stroke:#0049ff,color:#0b1f4d
     classDef factor fill:#0049ff,stroke:#0033b3,color:#ffffff
     classDef claude fill:#fff3d6,stroke:#c98a00,color:#3d2a00
     classDef risk fill:#fdebe3,stroke:#bd3f0b,color:#5a1d05
     classDef order fill:#0b1f4d,stroke:#0b1f4d,color:#ffffff
-    class D1,D2,D3,D4 data
-    class F1,F2,F3,F4,F5 factor
-    class C1,C2,C3 claude
-    class G1,G2,G3,G4,G5,X1,X2,X3,X4,X5 risk
-    class ORD,FILL,LOG order
+    class A,M data
+    class B factor
+    class E2,E3 claude
+    class I0,I1,I2,I3,I4,I5 risk
+    class J,K,L order
 ```
 
 **Entry, exit and size.** The formula holds nothing when the score is below −0.30, a full position
@@ -278,13 +206,18 @@ uv run uvicorn fivefactor.api:app --port 8000    # web app at http://localhost:8
 | `uv run python -m fivefactor report` | Rebuild `docs/BACKTEST_REPORT.md` (about a minute) |
 | `uv run python -m fivefactor.tune` | Sensitivity table, design period only |
 | `uv run python -m fivefactor ask` | Ask Claude about any day not yet answered |
-| `uv run pytest` | Run the 31 checks |
+| `uv run pytest` | Run the 32 checks |
 | `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 
 **No Claude access is needed** to run the app, the backtest or the tests: Claude's saved answers
 are replayed. Only two things call Claude live, the `ask` command and the "Ask Claude to decide"
-button. They use `ANTHROPIC_API_KEY` if it is set, or [Claude Code](https://claude.com/claude-code)
-if it is installed and signed in. Without either, the button says so and everything else works.
+button, and both run on the Claude account of whoever is using them:
+
+- **On your own computer** the button uses your `ANTHROPIC_API_KEY` if it is set, or
+  [Claude Code](https://claude.com/claude-code) if it is installed and signed in.
+- **On a hosted copy** the server has no Claude of its own. The button asks each visitor for their
+  own Anthropic API key, uses it for that one question, and forgets it. It is sent in a request
+  header, never stored, never logged and never echoed back.
 
 **No network is needed either.** All data is committed in `data/` (2015 on) and `data/early/`
 (2007 to 2015, for the final test). `uv run python -m fivefactor.fetch_data` downloads it again
@@ -307,7 +240,7 @@ Read it in this order. Each file is short and does one job.
 | `fivefactor/tune.py` | Sensitivity table; never reads the final test |
 | `fivefactor/api.py` | Web API, with strict input checks |
 | `web/app.js`, `web/js/` | The app: one file per screen, plain JavaScript, no build step |
-| `tests/` | 31 checks |
+| `tests/` | 32 checks |
 | `agent-os/standards/` | The coding and backtest rules this repo follows |
 
 ### Making a small change

@@ -8,6 +8,7 @@ const WORDS = { BUY: "Buy", SELL: "Sell", HOLD: "Hold", "STAY OUT": "Stay out" }
 const BLUE = "#0049ff", AMBER = "#ffc45a";
 
 let openFactor = "attention"; // which factor row is expanded
+let ownKey = ""; // a visitor's own Anthropic key: kept in memory only, gone on reload
 let live = null; // Claude's answer when asked from this page: null, "busy", an answer, or { error }
 
 export function todayScreen(view) {
@@ -59,12 +60,22 @@ function claudeCard(view) {
     live === "busy" && svg("svg", { class: "spin", width: 18, height: 18, viewBox: "0 0 18 18", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "aria-hidden": "true" }, svg("path", { d: "M9 2a7 7 0 1 1-7 7" })),
     live === "busy" ? "Claude is reading" : answer ? "Ask Claude again, live" : "Ask Claude to decide");
 
+  // On a hosted copy the server has no Claude of its own, so each visitor brings their own key.
+  const needsKey = !view.meta.claude_ready;
+  button.disabled ||= needsKey && !ownKey;
+  const field = el("label", { class: "own-key" }, "Your Anthropic API key",
+    el("input", { type: "password", autocomplete: "off", spellcheck: "false", placeholder: "sk-ant-…", value: ownKey,
+      oninput: (event) => { ownKey = event.target.value.trim(); button.disabled = live === "busy" || (needsKey && !ownKey); } }),
+    el("small", {}, "Used for this one question on your own account, then forgotten. It is never stored or logged. ",
+      el("a", { href: "https://platform.claude.com/", target: "_blank", rel: "noopener" }, "Get a key")));
+  const keyEntry = needsKey ? field : el("details", { class: "own-key-more" }, el("summary", {}, "Use my own Claude key instead"), field);
+
   if (!answer) {
     return el("div", { class: "ask" }, el("div", { class: "ask-in" },
       el("div", {}, el("h2", {}, "Would Claude agree?"),
         el("p", { class: "soft" }, "Claude reads the same five scores and picks the size. It never sees the date, price or name, so it cannot lean on memory."),
         live?.error && el("p", { class: "soft lose", role: "alert" }, live.error)),
-      button));
+      button), keyEntry);
   }
 
   const cap = (view.todays.claude ?? formula).size_cap, held = (view.todays.claude ?? formula).held;
@@ -88,14 +99,15 @@ function claudeCard(view) {
     asked && el("blockquote", {}, asked.reason, el("small", { style: "display:block" }, `Main risk it named: ${asked.main_risk}`)),
     el("p", { class: "soft" }, after + compare),
     live?.error && el("p", { class: "soft lose", role: "alert" }, live.error),
-    el("details", {}, el("summary", {}, "See exactly what Claude was sent"), el("pre", {}, compactJson(answer.state))));
+    el("details", {}, el("summary", {}, "See exactly what Claude was sent"), el("pre", {}, compactJson(answer.state))),
+    keyEntry);
 }
 
 async function askClaude(view) {
   live = "busy";
   view.redraw();
   try {
-    live = await getJson("/api/agent/live");
+    live = await getJson("/api/agent/live", ownKey && { "X-Claude-Key": ownKey });
   } catch (error) {
     live = { error: error.message };
   }

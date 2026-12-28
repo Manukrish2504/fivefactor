@@ -125,8 +125,9 @@ def transport() -> str | None:
     return "cli" if shutil.which("claude") else None
 
 
-def _ask_api(system: str, prompt: str) -> dict:
-    response = anthropic.Anthropic().messages.create(
+def _ask_api(system: str, prompt: str, api_key: str | None = None) -> dict:
+    # With no key given, the SDK finds the server's own (ANTHROPIC_API_KEY and friends).
+    response = anthropic.Anthropic(api_key=api_key).messages.create(
         model=MODEL,
         max_tokens=8000,
         system=system,
@@ -154,19 +155,27 @@ def _ask_cli(system: str, prompt: str) -> dict:
     return answer
 
 
-def ask(state: dict, cfg: Config) -> dict:
-    """Ask Claude for today's position. Raises AgentUnavailable on any failure."""
-    route = transport()
+def ask(state: dict, cfg: Config, api_key: str | None = None) -> dict:
+    """Ask Claude for today's position. Raises AgentUnavailable on any failure.
+
+    `api_key` is a visitor's own Anthropic key: it is used for this one call, on their
+    account, and is never stored or logged. Without it the server's own access is used.
+    """
+    route = "api" if api_key else transport()
     if route is None:
         raise AgentUnavailable(
             "No Claude access found. Set ANTHROPIC_API_KEY, or install and sign in to Claude Code."
         )
     prompt = json.dumps(state, indent=1)
     try:
-        send = _ask_api if route == "api" else _ask_cli
-        answer = send(rulebook(cfg), prompt)
+        if route == "api":
+            answer = _ask_api(rulebook(cfg), prompt, api_key)
+        else:
+            answer = _ask_cli(rulebook(cfg), prompt)
         # The answer came from a model: check it against the declared types before trusting it.
         return Call.model_validate(answer).model_dump()
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as err:
+        raise AgentUnavailable("Anthropic did not accept that API key.") from err
     except (anthropic.APIError, subprocess.SubprocessError, OSError, ValidationError) as err:
         raise AgentUnavailable(f"No usable answer from Claude: {type(err).__name__}") from err
 

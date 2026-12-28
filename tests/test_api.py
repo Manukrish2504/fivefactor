@@ -65,7 +65,33 @@ def test_claude_endpoints_fail_closed(monkeypatch):
     from fivefactor import agent, api
 
     assert client.get("/api/report/dev?trader=nobody").status_code == 404
-    api._live_call.cache_clear()
+    api._own_live_call.cache_clear()
     monkeypatch.setattr(agent, "transport", lambda: None)  # no route to Claude
     assert client.get("/api/agent/live").status_code == 503
-    api._live_call.cache_clear()
+    assert client.get("/api/meta").json()["claude_ready"] is False
+    api._own_live_call.cache_clear()
+
+
+def test_a_visitor_can_ask_claude_with_their_own_key(monkeypatch):
+    from fivefactor import agent
+
+    seen = []
+
+    def fake_claude(_system, _prompt, api_key=None):
+        seen.append(api_key)
+        return {
+            "exposure_pct": 50,
+            "conviction": 3,
+            "main_risk": "none stands out",
+            "reason": "A made-up answer for the test.",
+        }
+
+    monkeypatch.setattr(agent, "transport", lambda: None)  # the server has no Claude of its own
+    monkeypatch.setattr(agent, "_ask_api", fake_claude)
+    key = "sk-ant-" + "x" * 40  # made up; never sent anywhere
+    reply = client.get("/api/agent/live", headers={"X-Claude-Key": key})
+    assert reply.status_code == 200 and reply.json()["exposure_pct"] == 50
+    assert seen == [key]  # the visitor's key made the call
+    assert key not in reply.text  # and it is not echoed back
+    bad = client.get("/api/agent/live", headers={"X-Claude-Key": "password123"})
+    assert bad.status_code == 400 and "password123" not in bad.text

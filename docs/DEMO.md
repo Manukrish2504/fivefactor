@@ -43,4 +43,4 @@ The app is five screens, picked from the bar at the top: Today, Backtest, Risk, 
    is locked.
 
 In the terminal: `uv run python -m fivefactor today` prints the same decision, and
-`uv run pytest` runs the 31 checks.
+`uv run pytest` runs the 32 checks.
