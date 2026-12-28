@@ -8,7 +8,7 @@ Dumroo Hackathon 2026 · Problem 1 (Finance) · NIFTYBEES ETF on NSE · paper mo
 
 [![checks](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml/badge.svg)](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml)
 
-[Demo video](docs/demo.mp4) · [One-page write-up](docs/ONE_PAGER.md) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
+**[Open the live app](https://fivefactor.vercel.app)** · [Demo video](docs/demo.mp4) · [One-page write-up](docs/ONE_PAGER.md) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
 
 </div>
 
@@ -186,6 +186,8 @@ used as a yardstick, not as a reason to stop trading.
 synthetic voice, with captions), recorded from the real app including a live question to Claude.
 
 ## Quick start
+
+Nothing to install: the app is live at **https://fivefactor.vercel.app**. To run it yourself:
 
 Needs [uv](https://docs.astral.sh/uv/), which installs Python 3.12 and the packages for you.
 
