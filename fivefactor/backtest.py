@@ -164,6 +164,8 @@ def run_backtest(
                 "held": exposure,  # position at the moment of the decision
                 "target": target,  # position the system wants after it
                 "size_cap": cap,
+                # True while a loss limit, the breaker or a stop-out wait forbids buying.
+                "locked": risk.entry_block_reason(acct, cfg) is not None,
                 "close": bar["close"],
                 "stop": stop if shares > 0 else None,
                 **decision.contributions,

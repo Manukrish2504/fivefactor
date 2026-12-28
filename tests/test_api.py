@@ -1,5 +1,6 @@
 """The web API returns valid data and refuses bad settings."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from fivefactor.api import app
@@ -95,3 +96,10 @@ def test_a_visitor_can_ask_claude_with_their_own_key(monkeypatch):
     assert key not in reply.text  # and it is not echoed back
     bad = client.get("/api/agent/live", headers={"X-Claude-Key": "password123"})
     assert bad.status_code == 400 and "password123" not in bad.text
+
+
+def test_gap_to_the_index_adds_up():
+    gap = client.get("/api/report/dev").json()["gap"]
+    lost = sum(row["holding_less"] + row["timing"] for row in gap["rows"])
+    assert gap["kept"] == pytest.approx(gap["index"] + lost, abs=1e-9)  # nothing unexplained
+    assert all(0 <= row["kept_out"] <= 1 for row in gap["rows"])

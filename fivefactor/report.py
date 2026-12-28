@@ -15,6 +15,7 @@ from fivefactor.agent import load_calls
 from fivefactor.backtest import BacktestResult, run_backtest
 from fivefactor.config import DEV_END, DEV_START, FACTORS, HOLDOUT_END, HOLDOUT_START, Config
 from fivefactor.data import load_market
+from fivefactor.engine import target_exposure
 from fivefactor.factors import compute_factors, insider
 
 PERIODS = {
@@ -111,6 +112,79 @@ def period_data(period: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Market table and factor scores for a period. The final test uses the early data."""
     market = load_market(early=period == "holdout")
     return market, compute_factors(market)
+
+
+def gap_split(log: pd.DataFrame, cfg: Config) -> dict:
+    """Why the formula made less than the index: it held less, or held it on the wrong days.
+
+    Each day, the share of the account not invested is credited to one cause, in this order:
+    the score asked for less; the position-size rule allowed less; a loss limit or stop-out
+    wait forbade buying; the order was still waiting (rebalance band, fill at the next open).
+    `holding_less` is what keeping that share out on average days would have cost.
+    `timing` is the rest: negative means that share was out on better-than-average days.
+    Figures are points of index return per year, before costs.
+    """
+    move = log["close"].pct_change().shift(-1).fillna(0.0)  # the index over the next day
+    years = len(log) / 252
+    out = 1 - log["exposure"]
+    asked = log["score"].map(lambda score: target_exposure(score, cfg))
+    by_score = np.minimum(out, 1 - asked)
+    by_size = np.minimum(out - by_score, (asked - log["size_cap"]).clip(lower=0))
+    rest = out - by_score - by_size
+    causes = {
+        "The score asked for less": by_score,
+        "The position-size rule allowed less": by_size,
+        "A loss limit or stop-out wait": rest.where(log["locked"], 0.0),
+        "Orders waiting (band, next-open fill)": rest.where(~log["locked"], 0.0),
+    }
+    rows = []
+    for cause, share in causes.items():
+        cost = -(share * move).sum() / years  # negative: return given up
+        holding_less = -share.mean() * move.sum() / years
+        rows.append(
+            {
+                "cause": cause,
+                "kept_out": share.mean(),
+                "holding_less": holding_less,
+                "timing": cost - holding_less,
+            }
+        )
+    return plain(
+        {
+            "index": move.sum() / years,
+            "kept": (log["exposure"] * move).sum() / years,
+            "rows": rows,
+        }
+    )
+
+
+def start_dates(
+    starts: tuple[str, ...] = (
+        "2009-04-01",
+        "2010-01-01",
+        "2011-01-01",
+        "2012-01-01",
+        "2013-01-01",
+    ),
+) -> list[dict]:
+    """Does the final test depend on the day it starts? The frozen formula, from later starts."""
+    _, end, _ = PERIODS["holdout"]
+    cfg = period_config(Config(), "holdout")
+    market, factors = period_data("holdout")
+    rows = []
+    for start in starts:
+        stats = _stats(run_backtest(market, factors, cfg, start, end), cfg)
+        bench = metrics.buy_and_hold(market, start, end, cfg.starting_cash, cfg.cost_per_side)
+        same = metrics.constant_exposure(bench, cfg.starting_cash, stats["exposure"])
+        rows.append(
+            {
+                "start": start,
+                "system": stats,
+                "same_exposure": metrics.summary(same, cfg.starting_cash),
+                "index": metrics.summary(bench, cfg.starting_cash),
+            }
+        )
+    return plain(rows)
 
 
 def period_config(cfg: Config, period: str) -> Config:
@@ -251,6 +325,7 @@ def build_report(cfg: Config, period: str, what_ifs: bool = True, trader: str = 
             "stats": stats,
             "sharpe_interval": [low, high],
             "comparison": comparison,
+            "gap": gap_split(runs["rules"].decisions, cfg),
             "what_ifs": what_if_rows,
             "factor_correlation": factors.loc[start:end].corr(method="spearman").round(2).to_dict(),
             "monthly": [

@@ -274,12 +274,54 @@ def _luck(luck: dict[tuple[str, str], dict]) -> str:
     return _table([*header, "Median shuffled run", "Range of shuffled runs"], rows)
 
 
+def _gap(dev: dict, holdout: dict) -> str:
+    def points(x: float) -> str:
+        return f"{x * 100:+.1f}"
+
+    rows = []
+    for label, r in (("Design period", dev), ("Final test", holdout)):
+        g = r["gap"]
+        for row in g["rows"]:
+            rows.append(
+                [
+                    label,
+                    row["cause"],
+                    _pct(row["kept_out"], 0).lstrip("+"),
+                    points(row["holding_less"]),
+                    points(row["timing"]),
+                ]
+            )
+        less = sum(row["holding_less"] for row in g["rows"])
+        timing = sum(row["timing"] for row in g["rows"])
+        total = f"**Total: index {points(g['index'])}, system kept {points(g['kept'])}**"
+        rows.append([label, total, "", f"**{points(less)}**", f"**{points(timing)}**"])
+    header = ["Period", "Why money was out of the market", "Share kept out"]
+    return _table([*header, "Cost of holding less", "Cost or gain from timing"], rows)
+
+
+def _starts(starts: list[dict]) -> str:
+    rows = [
+        [
+            s["start"],
+            _pct(s["system"]["cagr"]),
+            _pct(-s["system"]["max_drawdown"]),
+            _pct(s["system"]["exposure"], 0).lstrip("+"),
+            _pct(s["same_exposure"]["cagr"]),
+            _pct(s["index"]["cagr"]),
+        ]
+        for s in starts
+    ]
+    header = ["Test starts", "System return/yr", "System worst fall", "Money at work"]
+    return _table([*header, "Same exposure, no timing", "Buy and hold"], rows)
+
+
 def render_report(
     dev: dict,
     holdout: dict,
     grid: pd.DataFrame,
     claude: dict[str, dict] | None = None,
     luck: dict[tuple[str, str], dict] | None = None,
+    starts: list[dict] | None = None,
 ) -> str:
     h, d = holdout["stats"], dev["stats"]
     bh, matched = holdout["comparison"][1], holdout["comparison"][2]
@@ -354,6 +396,30 @@ skill should beat nearly all of its shuffled runs. Beating about half means the 
 nothing.
 
 {_luck(luck or {})}
+## Where the gap to the index came from
+
+The system made less than the index for two different reasons, and only one of them is a
+failure. **Holding less** is the price of caution: money kept in cash earns nothing in a rising
+market. **Timing** is what the decisions added or lost on top: a negative number means the
+money was out on better-than-average days. Figures are points of index return per year, before
+costs, for the fixed formula.
+
+{_gap(dev, holdout)}
+
+On the design years almost the whole gap is the cost of holding less. On the final test the
+timing was also wrong, by about five points a year, and both the factors and the position-size
+rule share the blame: each kept money out during the strongest stretches, above all the
+rebound that began in April 2009, when daily swings were still large and the scores still low.
+
+### Does the final test depend on its start date?
+
+The same frozen rules, started later. The gap to "same exposure, no timing" is there from every
+start, so it is not an accident of starting at the 2009 low. Started in January 2011 the system
+lost 20% in a falling year, hit its total-loss limit and switched itself off, which is why its
+money at work is so low on that row.
+
+{_starts(starts or [])}
+
 ## Did each piece help?
 
 The what-ifs below change the fixed formula's settings, so they describe the formula.

@@ -35,7 +35,7 @@ Either way, **code enforces every risk limit**. Neither trader can override a st
 | Account | ₹10,00,000 (10 lakh) of paper money |
 | Costs | 0.075% per side, taken off every order |
 | Timing | Decide at the close, fill at the next day's open |
-| Tests | 32 automated checks, including proofs that no factor or fill price sees the future |
+| Tests | 33 automated checks, including proofs that no factor or fill price sees the future |
 
 ## Results
 
@@ -58,6 +58,10 @@ beat it.** We report that plainly:
 - A **luck test** shuffles when each trader held its views. On the final test the formula beat 85
   of 200 shuffled runs and Claude 62 of 200, so the timing added nothing there. What the system
   offers is a smaller position in rough markets.
+
+- The report also **splits the gap to the index** into the cost of holding less and the cost of
+  bad timing (about five points a year on the final test), and re-runs the test from four later
+  start dates. The gap is there from every start.
 
 Every run, including the discarded ones, is listed in the [backtest report](docs/BACKTEST_REPORT.md#every-test-run-so-far).
 
@@ -206,7 +210,7 @@ uv run uvicorn fivefactor.api:app --port 8000    # web app at http://localhost:8
 | `uv run python -m fivefactor report` | Rebuild `docs/BACKTEST_REPORT.md` (about a minute) |
 | `uv run python -m fivefactor.tune` | Sensitivity table, design period only |
 | `uv run python -m fivefactor ask` | Ask Claude about any day not yet answered |
-| `uv run pytest` | Run the 32 checks |
+| `uv run pytest` | Run the 33 checks |
 | `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 
 **No Claude access is needed** to run the app, the backtest or the tests: Claude's saved answers
@@ -240,7 +244,7 @@ Read it in this order. Each file is short and does one job.
 | `fivefactor/tune.py` | Sensitivity table; never reads the final test |
 | `fivefactor/api.py` | Web API, with strict input checks |
 | `web/app.js`, `web/js/` | The app: one file per screen, plain JavaScript, no build step |
-| `tests/` | 32 checks |
+| `tests/` | 33 checks |
 | `agent-os/standards/` | The coding and backtest rules this repo follows |
 
 ### Making a small change

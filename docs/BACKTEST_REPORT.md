@@ -224,6 +224,47 @@ nothing.
 | Final test | Claude | +3.81% | 62 of 200 | +5.07% | -0.17% to +11.72% |
 | Design period | Fixed formula | +7.77% | 166 of 200 | +6.41% | +3.15% to +9.77% |
 | Design period | Claude | +7.76% | 180 of 200 | +5.97% | +1.72% to +9.57% |
+## Where the gap to the index came from
+
+The system made less than the index for two different reasons, and only one of them is a
+failure. **Holding less** is the price of caution: money kept in cash earns nothing in a rising
+market. **Timing** is what the decisions added or lost on top: a negative number means the
+money was out on better-than-average days. Figures are points of index return per year, before
+costs, for the fixed formula.
+
+| Period | Why money was out of the market | Share kept out | Cost of holding less | Cost or gain from timing |
+|---|---|---|---|---|
+| Design period | The score asked for less | 24% | -3.1 | -0.1 |
+| Design period | The position-size rule allowed less | 4% | -0.5 | -0.6 |
+| Design period | A loss limit or stop-out wait | 2% | -0.2 | -0.2 |
+| Design period | Orders waiting (band, next-open fill) | 6% | -0.7 | -0.1 |
+| Design period | **Total: index +13.1, system kept +7.5** |  | **-4.6** | **-0.9** |
+| Final test | The score asked for less | 22% | -4.1 | -3.3 |
+| Final test | The position-size rule allowed less | 15% | -2.8 | -2.0 |
+| Final test | A loss limit or stop-out wait | 4% | -0.8 | +0.1 |
+| Final test | Orders waiting (band, next-open fill) | 5% | -1.0 | +0.3 |
+| Final test | **Total: index +18.6, system kept +4.9** |  | **-8.8** | **-5.0** |
+
+On the design years almost the whole gap is the cost of holding less. On the final test the
+timing was also wrong, by about five points a year, and both the factors and the position-size
+rule share the blame: each kept money out during the strongest stretches, above all the
+rebound that began in April 2009, when daily swings were still large and the scores still low.
+
+### Does the final test depend on its start date?
+
+The same frozen rules, started later. The gap to "same exposure, no timing" is there from every
+start, so it is not an accident of starting at the 2009 low. Started in January 2011 the system
+lost 20% in a falling year, hit its total-loss limit and switched itself off, which is why its
+money at work is so low on that row.
+
+| Test starts | System return/yr | System worst fall | Money at work | Same exposure, no timing | Buy and hold |
+|---|---|---|---|---|---|
+| 2009-04-01 | +4.1% | -22.7% | 53% | +9.5% | +17.7% |
+| 2010-01-01 | +2.5% | -22.1% | 56% | +5.3% | +9.0% |
+| 2011-01-01 | -4.9% | -20.2% | 8% | +0.6% | +7.0% |
+| 2012-01-01 | +6.9% | -10.9% | 61% | +11.1% | +18.1% |
+| 2013-01-01 | +4.5% | -10.8% | 61% | +8.9% | +14.4% |
+
 ## Did each piece help?
 
 The what-ifs below change the fixed formula's settings, so they describe the formula.

@@ -13,7 +13,14 @@ from fivefactor.config import Config
 from fivefactor.engine import decide, smoothed
 from fivefactor.factors import atr
 from fivefactor.markdown import render_report
-from fivefactor.report import PERIODS, build_report, luck_test, period_config, period_data
+from fivefactor.report import (
+    PERIODS,
+    build_report,
+    luck_test,
+    period_config,
+    period_data,
+    start_dates,
+)
 from fivefactor.risk import exposure_cap
 from fivefactor.tune import run_grid
 
@@ -42,7 +49,9 @@ def report() -> None:
         claude = {p: build_report(Config(), p, trader="claude") for p in periods}
     traders = ("rules", "claude") if claude else ("rules",)
     luck = {(p, t): luck_test(p, t) for p in ("holdout", "dev") for t in traders}
-    text = render_report(reports["dev"], reports["holdout"], run_grid(), claude, luck)
+    text = render_report(
+        reports["dev"], reports["holdout"], run_grid(), claude, luck, start_dates()
+    )
     REPORT_PATH.write_text(text)
     print(f"Wrote {REPORT_PATH}")
 
