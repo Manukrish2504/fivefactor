@@ -3,6 +3,7 @@
 
 import { getJson } from "./js/api.js";
 import { byId, el, icon, segmented } from "./js/dom.js";
+import { loadingScreen } from "./js/loading.js";
 import { todayScreen } from "./js/today.js";
 import { backtestScreen } from "./js/backtest.js";
 import { riskScreen } from "./js/risk.js";
@@ -23,9 +24,19 @@ const state = { screen: "today", trader: "rules", period: "holdout", day: null }
 async function start() {
   window.addEventListener("hashchange", () => set({ screen: screenFromHash() }));
   state.screen = screenFromHash();
+  const tour = byId("tour"), video = byId("tour-video");
+  byId("tour-open").onclick = () => { tour.showModal(); video.play().catch(() => {}); };
+  tour.onclick = (event) => { if (event.target === tour) tour.close(); }; // a click on the backdrop closes it
+  tour.onclose = () => video.pause();
+
+  const loading = loadingScreen();
+  byId("screen").replaceChildren(loading.node);
   try {
     data.meta = await getJson("/api/meta");
-    await Promise.all(Object.keys(data.meta.traders).map(loadTrader));
+    const traders = Object.keys(data.meta.traders), total = 1 + 3 * traders.length;
+    let done = 1;
+    loading.progress(done, total);
+    await Promise.all(traders.map((who) => loadTrader(who, () => loading.progress(++done, total))));
     draw();
   } catch (error) {
     const banner = byId("error-banner");
@@ -36,12 +47,13 @@ async function start() {
 }
 
 /** Claude's reports exist only once it has been asked (`python -m fivefactor ask`); the formula's always do. */
-async function loadTrader(who) {
+async function loadTrader(who, tick) {
+  const get = (path) => getJson(path).finally(tick);
   try {
     const [today, dev, holdout] = await Promise.all([
-      getJson(`/api/today?trader=${who}`),
-      getJson(`/api/report/dev?trader=${who}`),
-      getJson(`/api/report/holdout?trader=${who}`),
+      get(`/api/today?trader=${who}`),
+      get(`/api/report/dev?trader=${who}`),
+      get(`/api/report/holdout?trader=${who}`),
     ]);
     data.todays[who] = today;
     data.reports[who] = { dev, holdout };

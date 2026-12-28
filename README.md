@@ -8,7 +8,7 @@ Dumroo Hackathon 2026 · Problem 1 (Finance) · NIFTYBEES ETF on NSE · paper mo
 
 [![checks](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml/badge.svg)](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml)
 
-**[Open the live app](https://fivefactor.vercel.app)** · [Demo video](docs/demo.mp4) · [One-page write-up](docs/ONE_PAGER.md) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
+**[Open the live app](https://fivefactor.vercel.app)** · [Demo video](public/demo.mp4) · [One-page write-up](docs/ONE_PAGER.md) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
 
 </div>
 
@@ -33,7 +33,7 @@ Either way, **code enforces every risk limit**. Neither trader can override a st
 | Account | ₹10,00,000 (10 lakh) of paper money |
 | Costs | 0.075% per side, taken off every order |
 | Timing | Decide at the close, fill at the next day's open |
-| Tests | 33 automated checks, including proofs that no factor or fill price sees the future |
+| Tests | 34 automated checks, including proofs that no factor or fill price sees the future |
 
 ## Results
 
@@ -182,7 +182,7 @@ used as a yardstick, not as a reason to stop trading.
 | **Trades** | **Try it** |
 | ![Every trade on a timeline, with the reason for each order](docs/screenshots/trades.png) | ![Switch a factor off and the backtest runs again](docs/screenshots/try-it.png) |
 
-[docs/demo.mp4](docs/demo.mp4) is a narrated walk through the running app (a little over three minutes,
+[public/demo.mp4](public/demo.mp4) is a narrated walk through the running app (a little over three minutes,
 synthetic voice, with captions), recorded from the real app including a live question to Claude.
 
 ## Quick start
@@ -203,7 +203,7 @@ uv run uvicorn fivefactor.api:app --port 8000    # web app at http://localhost:8
 | `uv run python -m fivefactor report` | Rebuild `docs/BACKTEST_REPORT.md` (about a minute) |
 | `uv run python -m fivefactor.tune` | Sensitivity table, design period only |
 | `uv run python -m fivefactor ask` | Ask Claude about any day not yet answered |
-| `uv run pytest` | Run the 33 checks |
+| `uv run pytest` | Run the 34 checks |
 | `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 
 **No Claude access is needed** to run the app, the backtest or the tests: Claude's saved answers
@@ -239,7 +239,7 @@ Read it in this order. Each file is short and does one job.
 | `fivefactor/tune.py` | Sensitivity table; never reads the final test |
 | `fivefactor/api.py` | Web API, with strict input checks |
 | `web/app.js`, `web/js/` | The app: one file per screen, plain JavaScript, no build step |
-| `tests/` | 33 checks |
+| `tests/` | 34 checks |
 | `agent-os/standards/` | The coding and backtest rules this repo follows |
 
 ### Making a small change
@@ -266,7 +266,7 @@ Then run `uv run pytest` and `uv run python -m fivefactor report`.
 | Profit by period, win rate, drawdown, results against targets | [docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md) |
 | A self-invented or unusual-data factor | Crash attention, from Wikipedia pageviews |
 | Design, limits, what was left out, AI log | [docs/ONE_PAGER.md](docs/ONE_PAGER.md) |
-| A short demo | [docs/demo.mp4](docs/demo.mp4); script in [docs/DEMO.md](docs/DEMO.md) |
+| A short demo | [public/demo.mp4](public/demo.mp4); script in [docs/DEMO.md](docs/DEMO.md) |
 
 ## Limits
 

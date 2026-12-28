@@ -1,7 +1,7 @@
 # Demo script (about three minutes)
 
 Start the app: `uv run uvicorn fivefactor.api:app --port 8000`, then open http://localhost:8000.
-[demo.mp4](demo.mp4) is a narrated, captioned recording of the same walk (a little over three minutes).
+[demo.mp4](../public/demo.mp4) is a narrated, captioned recording of the same walk (a little over three minutes).
 The app is five screens, picked from the bar at the top: Today, Backtest, Risk, Trades, Try it.
 
 1. **Today.** One word, the order, and the sentence explaining it. The 100 dots are the account:
@@ -43,4 +43,4 @@ The app is five screens, picked from the bar at the top: Today, Backtest, Risk, 
    is locked.
 
 In the terminal: `uv run python -m fivefactor today` prints the same decision, and
-`uv run pytest` runs the 33 checks.
+`uv run pytest` runs the 34 checks.

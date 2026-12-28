@@ -14,7 +14,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt
 
@@ -193,6 +193,12 @@ def live_call(x_claude_key: str | None = Header(default=None)) -> dict:
         return _live_call(x_claude_key) if x_claude_key else _own_live_call()
     except agent.AgentUnavailable as err:
         raise HTTPException(503, str(err)) from err
+
+
+@app.get("/demo.mp4", include_in_schema=False)
+def demo_video() -> FileResponse:
+    """The narrated tour the app plays. A hosted copy serves `public/` itself, before this runs."""
+    return FileResponse(WEB_DIR.parent / "public" / "demo.mp4")
 
 
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

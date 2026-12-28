@@ -253,6 +253,8 @@ body { margin: 0; }
 
 /* Small screens: tabs move to the thumb, columns stack */
 @media (max-width: 1120px) {
+  .tour { width: 34px; padding: 0; justify-content: center; }
+  .tour span, .tour small { display: none; }
   .today, .split, .risk, .trades, .try { grid-template-columns: minmax(0, 1fr); }
   .bar-in { padding: 0 24px; }
   .decision { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
@@ -274,6 +276,8 @@ body { margin: 0; }
   .dock { top: auto; bottom: 12px; padding: 0 14px; }
     .screen { padding: 12px 16px 96px; }
   .app h1 { font-size: 26px; }
+  .app .loading h1 { font-size: 30px; }
+  .loading .plan { font-size: 16px; }
   .app h1.word { font-size: 31.5cqi; margin-top: 8px !important; }
   .app h1.word.wide { font-size: 26cqi; }
   .app h1.word.long { font-size: 18cqi; }
@@ -309,7 +313,38 @@ body { margin: 0; }
   .nav a { min-width: 0; flex: 1; padding: 7px 4px 6px; }
   .log th:nth-child(2), .log td:nth-child(2), .log th:nth-child(4), .log td:nth-child(4) { display: none; }
 }
+/* Loading: the Today screen's dots, large and centred. They fill in a wave; the meter shows real progress. */
+.loading { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: calc(100vh - 150px); padding-bottom: 6vh; text-align: center; }
+.loading .cluster { width: min(440px, 78vw, 50vh); margin-bottom: 18px; }
+.loading .cluster circle { fill: rgb(255 255 255 / 0.65); stroke: #8fa0c0; stroke-width: 1.5; animation: dot-wave 2.6s ease-in-out infinite; }
+@keyframes dot-wave {
+  0%, 62%, 100% { fill: rgb(255 255 255 / 0.65); stroke: #8fa0c0; }
+  12% { fill: var(--amber); stroke: #e79a1c; }
+  24%, 44% { fill: var(--blue); stroke: var(--blue); }
+}
+.app .loading h1 { font-size: 44px; }
+.loading .plan { font-size: 19px; font-weight: 500; color: var(--ink-2); }
+.load-bar { width: min(360px, 100%); height: 6px; margin-top: 22px; border-radius: 3px; background: var(--blue-line); overflow: hidden; }
+.load-bar i { display: block; height: 100%; background: var(--blue); transform: scaleX(0.04); transform-origin: left; transition: transform 320ms var(--ease-out); }
+.load-slow { opacity: 0; animation: appear 400ms ease 4s forwards; }
+@keyframes appear { to { opacity: 1; } }
+
+/* The tour: a button beside the name, and the demo video in a dialog. */
+.tour { display: inline-flex; align-items: center; gap: 7px; height: 34px; margin-left: 12px; padding: 0 14px 0 11px; border: 1px solid var(--blue-line); border-radius: 999px; background: var(--paper); color: var(--blue); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; transition: transform 160ms var(--ease-out), background 160ms ease; }
+.tour:active { transform: scale(0.97); }
+.tour svg { flex: none; }
+.nav:empty { display: none; } /* nothing to show until the data has loaded */
+@media (hover: hover) and (pointer: fine) { .tour:hover { background: var(--blue-soft); } }
+.tour small { font-weight: 500; }
+.tour-box { width: min(1080px, 94vw); padding: 0; border: 0; border-radius: 18px; background: #0b1020; overflow: hidden; box-shadow: 0 30px 80px rgb(16 24 40 / 0.45); }
+.tour-box::backdrop { background: rgb(16 24 40 / 0.62); backdrop-filter: blur(6px); }
+.tour-box video { display: block; width: 100%; aspect-ratio: 16 / 10; background: #0b1020; }
+.tour-close { position: absolute; z-index: 1; top: 10px; right: 10px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.92); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+
 @media (prefers-reduced-motion: reduce) {
   .app *, .app *::before { transition-duration: 1ms !important; }
-  .spin { animation: none; }
+  .spin, .loading .cluster circle { animation: none; }
+  .load-slow { animation-duration: 1ms; }
 }
+/* Between phone and desktop the floating menu would cover the tour button. */
+@media (min-width: 721px) and (max-width: 860px) { .tour { display: none; } }

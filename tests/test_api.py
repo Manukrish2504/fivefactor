@@ -103,3 +103,8 @@ def test_gap_to_the_index_adds_up():
     lost = sum(row["holding_less"] + row["timing"] for row in gap["rows"])
     assert gap["kept"] == pytest.approx(gap["index"] + lost, abs=1e-9)  # nothing unexplained
     assert all(0 <= row["kept_out"] <= 1 for row in gap["rows"])
+
+
+def test_the_tour_video_is_served():
+    reply = client.get("/demo.mp4", headers={"Range": "bytes=0-99"})
+    assert reply.status_code in (200, 206) and reply.headers["content-type"] == "video/mp4"
