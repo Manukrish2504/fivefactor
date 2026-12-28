@@ -1,33 +1,135 @@
+<div align="center">
+
 # FiveFactor
 
-A five-factor trading decision system for the NIFTYBEES ETF (NIFTY 50) on NSE.
-Entry for Dumroo Hackathon 2026, Problem 1 (Finance). Paper money only: all amounts are Dumroo Coins (DC).
+**A trading decision system that weighs five factors, explains every order, and reports what its backtest actually found.**
 
-Each day it scores five factors and says BUY, SELL, HOLD or STAY OUT with the reason. Two traders
-can make that call from the same scores, inside the same risk limits:
+Dumroo Hackathon 2026 · Problem 1 (Finance) · NIFTYBEES ETF on NSE · paper money in Dumroo Coins
 
-- **Claude as the trader.** Claude reads the rulebook and the day's scores and picks the position
-  size. It is shown scores only (no date, price or ticker), so it can be backtested without it
-  remembering what happened next. Its answers are saved in `data/agent/`.
-- **The fixed formula.** The average score maps straight to a position size. No AI.
+[![checks](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml/badge.svg)](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml)
 
-Code, not Claude, enforces every risk rule. A backtest on 10 years of daily data, plus a final
-test on older data, shows how each would have gone.
+[Demo video](docs/demo.mp4) · [One-page write-up](docs/ONE_PAGER.md) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
 
-| Final test, 2009 to 2015 | Return per year | Largest drawdown |
+![A short tour: today's decision, Claude's live answer, the backtest, and the insider-buying test](docs/screenshots/tour.gif)
+
+</div>
+
+## What it does
+
+Each trading day FiveFactor scores five factors and answers one question about the NIFTY 50 ETF:
+**buy, sell, hold or stay out**, how much, and why. Two traders can make that call from the same
+scores:
+
+- **A fixed formula.** The average score maps straight to a position size.
+- **Claude.** It reads the rulebook and the day's scores and picks the size itself. It is shown
+  scores only (no date, price or ticker), which is what makes it fair to backtest.
+
+Either way, **code enforces every risk limit**. Neither trader can override a stop or a loss limit.
+
+| | |
+|---|---|
+| Product and market | NIFTYBEES (NIFTY 50 ETF), NSE cash, long or flat |
+| Data | Daily bars, 2007 to 2026, committed in `data/` so results never change |
+| Account | 1,000,000 Dumroo Coins (DC), paper money |
+| Costs | 0.075% per side, taken off every order |
+| Timing | Decide at the close, fill at the next day's open |
+| Tests | 31 automated checks, including proofs that no factor or fill price sees the future |
+
+## Results
+
+| | Return per year | Worst fall | Sharpe | Months at the +1% target |
+|---|---|---|---|---|
+| **Final test 2009–15: formula** | **+4.08%** | **−22.70%** | **0.48** | **26 of 75** |
+| **Final test 2009–15: Claude** | **+3.81%** | **−23.30%** | **0.45** | **24 of 75** |
+| Final test: just holding the index | +17.69% | −27.89% | 0.94 | |
+| Design 2016–26: formula | +7.77% | −13.85% | 0.97 | 54 of 126 |
+| Design 2016–26: Claude | +7.76% | −14.24% | 0.97 | 53 of 126 |
+| Design: just holding the index | +12.42% | −36.34% | 0.90 | |
+
+**Both traders made money. Neither beat holding the index. Claude matched the formula and did not
+beat it.** We report that plainly:
+
+- The **final test** uses older prices (2009 to 2015) that the rules were not designed on.
+- These figures are a **second look** at that test. The first, blind runs gave +4.06% (formula)
+  and +0.42% (Claude) and showed an intraday stop selling into a flash crash. One rule changed:
+  the stop now acts only on a closing price.
+- A **luck test** shuffles when each trader held its views. On the final test the formula beat 85
+  of 200 shuffled runs and Claude 62 of 200, so the timing added nothing there. What the system
+  offers is a smaller position in rough markets.
+
+Every run, including the discarded ones, is listed in the [backtest report](docs/BACKTEST_REPORT.md#every-test-run-so-far).
+
+## The five factors
+
+Each factor scores from −1 (stay away) to +1 (own it). All five get an equal vote, and the average
+is smoothed over about two weeks.
+
+| Factor | The question it asks | Input | Basis |
+|---|---|---|---|
+| **Trend** | Is the long-term direction up? | Price against its 200-day average | Faber 2007; Moskowitz, Ooi & Pedersen 2012 |
+| **Pullback** | Has price dipped sharply in the last few days? | 2-day RSI, inverted | Baltussen, van Bekkum & Da 2019 |
+| **Calm** | Is the market calm or stressed? | India VIX rank within its last year | Moreira & Muir 2017 |
+| **Macro pressure** | Are the rupee and crude oil easing or squeezing India? | 20-day moves in USD/INR and Brent | Driesprong, Jacobsen & Maat 2008 |
+| **Crash attention** (our own) | Are people suddenly reading about crashes? | Wikipedia pageviews of four crash articles | Idea from Moat et al. 2013; built by us |
+
+**Did each one help?** The backtest removes each factor in turn and runs again. A drop in Sharpe
+means the factor was earning its place.
+
+| Removed | Sharpe change, design | Sharpe change, final test |
 |---|---|---|
-| Fixed formula | +4.08% | -22.70% |
-| Claude as the trader | +3.81% | -23.30% |
-| Buy and hold | +17.69% | -27.89% |
+| Trend | +0.15 | +0.10 |
+| Pullback | −0.05 | +0.16 |
+| Calm | −0.12 | −0.02 |
+| Macro pressure | −0.04 | 0.00 |
+| Crash attention | −0.14 | not tested (pageviews start in 2015) |
 
-**Both made money, neither beat buy and hold, and Claude matched the formula without beating it.**
-We are reporting that plainly. These figures are a second look at the final test: the first, blind
-runs gave +4.06% (formula) and +0.42% (Claude), and showed that an intraday stop sold into a flash
-crash. Version 4 changed that one rule. This is the sixth test run; the earlier runs, the bugs a review found, and what we changed
-are in the one-pager.
+No factor clearly helped in both periods, and the verdict on trend flipped between versions, so
+these differences are inside the noise. We say so rather than pick a winner.
 
-**Watch it:** [docs/demo.mp4](docs/demo.mp4) is a two-minute walk through the running app, with captions and
-no sound. It was recorded from the real app, including a live question to Claude.
+**A sixth factor, tested and left out: insider buying.** Built from NSE's public insider-trading
+register and given each factor's seat in turn on the design period, it lowered the Sharpe ratio
+every time (0.97 down to 0.76–0.87). The register also has no data for the final test or after
+April 2026. The test is in the app and the report.
+
+## How a decision is made
+
+```mermaid
+flowchart LR
+    A["Daily data<br/>prices, India VIX,<br/>USD/INR, Brent, Wikipedia"] --> B["Five factor scores<br/>each from −1 to +1"]
+    B --> C["Average score,<br/>smoothed"]
+    C --> D{"Who decides?"}
+    D -- "Fixed formula" --> E["Position size wanted"]
+    D -- "Claude, shown scores only" --> E
+    E --> F["Risk limits, in code"]
+    F --> G["Order at the next open,<br/>with a written reason"]
+```
+
+**Entry, exit and size.** The formula holds nothing when the score is below −0.30, a full position
+above +0.10, and a share in between. It trades only when the wanted and held sizes differ by more
+than 20 points, so small wobbles do not cost fees.
+
+**Claude as the trader.** Each day Claude receives the rulebook and the five scores as they are
+now, a week ago and a month ago, and returns a typed answer: a size (0, 25, 50, 75 or 100%), how
+clear-cut the call is, the main risk, and a reason. Its 4,101 answers are saved in `data/agent/`
+and replayed by the backtest, so results are repeatable and need no API access. The prompt was
+committed before its test and not tuned afterwards.
+
+## Risk management
+
+Four limits, each wider than the last, enforced by code for both traders.
+
+| Limit | Rule | What happened on the final test |
+|---|---|---|
+| One trade | Size the position so a stop-out costs about 3% of the account | Worst trade lost 5.8% |
+| One month | Down 4% in a month: sell and wait for the next month | Worst month was −5.8% |
+| Fall from the peak | Down 12% from the high: sell and sit out 20 trading days | Worst fall was 22.7% |
+| Total loss | Down 20% from the starting coins: switch off until a person restarts it | Never reached |
+
+Three of the four were overshot, because limits are checked at the close and a breaker can trip
+more than once. The Risk screen shows this instead of hiding it. Profit target: +1% a month,
+used as a yardstick, not as a reason to stop trading.
+
+## The app
 
 | Today | Claude, asked live |
 |---|---|
@@ -37,69 +139,94 @@ no sound. It was recorded from the real app, including a live question to Claude
 | **Trades** | **Try it** |
 | ![Every trade on a timeline, with the reason for each order](docs/screenshots/trades.png) | ![Switch a factor off and the backtest runs again](docs/screenshots/try-it.png) |
 
-## Run it
+[docs/demo.mp4](docs/demo.mp4) is a narrated walk through the running app (under four minutes,
+synthetic voice, with captions), recorded from the real app including a live question to Claude.
 
-Needs [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 and the packages for you).
+## Quick start
+
+Needs [uv](https://docs.astral.sh/uv/), which installs Python 3.12 and the packages for you.
 
 ```bash
+git clone https://github.com/Manukrish2504/fivefactor.git && cd fivefactor
 uv sync                                          # install
 uv run uvicorn fivefactor.api:app --port 8000    # web app at http://localhost:8000
-uv run python -m fivefactor today                # today's decision in the terminal
-uv run python -m fivefactor report               # rebuild docs/BACKTEST_REPORT.md
-uv run python -m fivefactor.tune                 # sensitivity table (design period only)
-uv run python -m fivefactor ask                  # ask Claude about any day not yet answered
-uv run pytest && uv run ruff check .             # tests and lint
 ```
 
-**You do not need Claude access to run anything above except `ask`.** The backtest replays
-Claude's saved answers. Two things call Claude live: the `ask` command and the "Ask Claude to
-decide" button on the page. They need one of: `ANTHROPIC_API_KEY` set in the environment, or
-[Claude Code](https://claude.com/claude-code) installed and signed in. Without either, the
-button says so and everything else works.
-
-The data is committed in `data/` (2015 on) and `data/early/` (2007 to 2015, for the final test), so everything runs offline and gives the same numbers every
-time. `uv run python -m fivefactor.fetch_data` downloads it again (Yahoo Finance and Wikimedia).
-
-## What to read
-
-| Document | What it is |
+| Command | What it does |
 |---|---|
-| [docs/ONE_PAGER.md](docs/ONE_PAGER.md) | Design, limits, what we left out, and the AI log |
-| [docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md) | Profit by period, win rate, drawdown, results against targets, factor tests |
-| [docs/demo.mp4](docs/demo.mp4) | Two-minute captioned video of the app |
-| [docs/DEMO.md](docs/DEMO.md) | The script for a three-minute live demo |
-| [agent-os/standards/](agent-os/standards/) | The coding and backtest rules this repo follows |
+| `uv run python -m fivefactor today` | Print today's decision and its reason |
+| `uv run python -m fivefactor report` | Rebuild `docs/BACKTEST_REPORT.md` (about a minute) |
+| `uv run python -m fivefactor.tune` | Sensitivity table, design period only |
+| `uv run python -m fivefactor ask` | Ask Claude about any day not yet answered |
+| `uv run pytest` | Run the 31 checks |
+| `uv run ruff check . && uv run ruff format --check .` | Lint and format check |
 
-## How the code is laid out
+**No Claude access is needed** to run the app, the backtest or the tests: Claude's saved answers
+are replayed. Only two things call Claude live, the `ask` command and the "Ask Claude to decide"
+button. They use `ANTHROPIC_API_KEY` if it is set, or [Claude Code](https://claude.com/claude-code)
+if it is installed and signed in. Without either, the button says so and everything else works.
 
-Read it in this order; each file is short and does one job.
+**No network is needed either.** All data is committed in `data/` (2015 on) and `data/early/`
+(2007 to 2015, for the final test). `uv run python -m fivefactor.fetch_data` downloads it again
+from Yahoo Finance, Wikimedia and NSE.
+
+## Project layout
+
+Read it in this order. Each file is short and does one job.
 
 | File | Job |
 |---|---|
-| `fivefactor/config.py` | Every setting, with the reason for its value. Change behaviour here. |
+| `fivefactor/config.py` | Every setting, with the reason for its value |
 | `fivefactor/data.py` | Loads the CSVs, repairs bad bars, lags late-published series |
-| `fivefactor/factors.py` | The five factors, each a function returning a score from -1 to +1, plus `insider`, a sixth we tested and left out |
+| `fivefactor/factors.py` | The five factors, plus `insider`, the sixth we tested and left out |
 | `fivefactor/engine.py` | Combines scores into a decision and writes the reason |
-| `fivefactor/agent.py` | Claude as the trader: the rulebook prompt, the blind daily state, the saved answers |
+| `fivefactor/agent.py` | Claude as the trader: the rulebook, the blind daily state, the saved answers |
 | `fivefactor/risk.py` | Position cap, monthly loss limit, drawdown breaker, kill switch |
-| `fivefactor/backtest.py` | The day-by-day simulation: open, stop check, close |
-| `fivefactor/metrics.py`, `report.py`, `markdown.py` | Statistics, what-if runs, and the written report |
-| `fivefactor/tune.py` | Sensitivity table on the design period; never reads the final test |
-| `fivefactor/api.py` | Web API; `web/` is the page it serves |
-| `web/app.js` | Loads the data once and draws one of five screens |
-| `web/js/` | One file per screen (`today`, `backtest`, `risk`, `trades`, `tryit`), plus the chart and small helpers. Plain JavaScript, no build step. |
-| `tests/` | 31 checks, including two that prove no factor or fill price sees the future |
+| `fivefactor/backtest.py` | The day-by-day simulation |
+| `fivefactor/metrics.py`, `report.py`, `markdown.py` | Statistics, what-if runs and the written report |
+| `fivefactor/tune.py` | Sensitivity table; never reads the final test |
+| `fivefactor/api.py` | Web API, with strict input checks |
+| `web/app.js`, `web/js/` | The app: one file per screen, plain JavaScript, no build step |
+| `tests/` | 31 checks |
+| `agent-os/standards/` | The coding and backtest rules this repo follows |
 
-## Making a small change
+### Making a small change
 
-- **Change a weight or a limit:** edit the default in `config.py`, or use the "Try it"
-  screen in the web app.
-- **Change what Claude is told:** edit `rulebook()` or `blind_state()` in `agent.py`, delete
-  `data/agent/`, and run `ask` again. Old answers belong to the old prompt.
-- **Change a factor:** edit its function in `factors.py`. Keep the score between -1 and +1.
+- **A weight or a limit:** edit its default in `config.py`, or try it first on the Try it screen.
+- **A factor:** edit its function in `factors.py`. Keep the score between −1 and +1.
 - **Swap a factor:** add a function, then replace its name in `FACTORS` (`config.py`),
   `_FUNCTIONS` and `FACTOR_INFO` (`factors.py`), `_PHRASES` (`engine.py`) and the `w_` field in `Config`.
-
-- **Change a screen:** each screen is one file in `web/js/`; reload the page, there is no build step.
+- **What Claude is told:** edit `rulebook()` or `blind_state()` in `agent.py`, delete `data/agent/`
+  and run `ask` again. Old answers belong to the old prompt.
+- **A screen:** each one is a single file in `web/js/`. Reload the page.
 
 Then run `uv run pytest` and `uv run python -m fivefactor report`.
+
+## Where to find each thing the brief asks for
+
+| The brief asks for | Where it is |
+|---|---|
+| Five factors, with reasons, and whether each helped | [The five factors](#the-five-factors); Today and Backtest → What helped in the app |
+| A decision engine with a reason per trade | `fivefactor/engine.py`; the Trades screen |
+| Entry, exit and position-size rules | [How a decision is made](#how-a-decision-is-made); `config.py` |
+| Profit target and loss limits | [Risk management](#risk-management); the Risk screen |
+| Backtest with costs and unseen data | [Results](#results); [docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md) |
+| Profit by period, win rate, drawdown, results against targets | [docs/BACKTEST_REPORT.md](docs/BACKTEST_REPORT.md) |
+| A self-invented or unusual-data factor | Crash attention, from Wikipedia pageviews |
+| Design, limits, what was left out, AI log | [docs/ONE_PAGER.md](docs/ONE_PAGER.md) |
+| A short demo | [docs/demo.mp4](docs/demo.mp4); script in [docs/DEMO.md](docs/DEMO.md) |
+
+## Limits
+
+- Six years cannot prove skill: the formula's likely Sharpe range on the final test, −0.32 to
+  1.22, includes zero.
+- It can only own the index or not. In a long decline the best it can do is sit out.
+- A stop waits for the close and sells at the next open, so a trade can lose more than planned.
+- Idle coins earn no interest, and today's cost rate is applied to every year.
+
+The full list, what we left out and why, and the log of what AI got wrong along the way are in
+the [one-page write-up](docs/ONE_PAGER.md).
+
+---
+
+Paper trading for a hackathon. Nothing here is investment advice.
