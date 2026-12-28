@@ -220,6 +220,8 @@ button, and both run on the Claude account of whoever is using them:
 (2007 to 2015, for the final test). `uv run python -m fivefactor.fetch_data` downloads it again
 from Yahoo Finance, Wikimedia and NSE.
 
+The live copy is hosted on Vercel. To update it, open the app once on your own computer (that saves the standard reports, so a first visit is fast) and run `npx vercel deploy --prod`. Pushing to GitHub does not redeploy it.
+
 ## Project layout
 
 Read it in this order. Each file is short and does one job.
