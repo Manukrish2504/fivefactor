@@ -1,7 +1,3 @@
-
-
-https://github.com/user-attachments/assets/3085c72a-bb56-45db-8dd9-f822396c664a
-
 <div align="center">
 
 # FiveFactor
@@ -14,11 +10,9 @@ Dumroo Hackathon 2026 · Problem 1 (Finance) · NIFTYBEES ETF on NSE · paper mo
 
 [Demo video](docs/demo.mp4) · [One-page write-up](docs/ONE_PAGER.md) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
 
-[![Watch the demo video: a narrated walk through the running app](docs/screenshots/video-poster.jpg)](docs/demo.mp4)
-
-*Click the picture to play the narrated demo.*
-
 </div>
+
+https://github.com/user-attachments/assets/3085c72a-bb56-45db-8dd9-f822396c664a
 
 ## What it does
 
@@ -103,44 +97,37 @@ April 2026. The test is in the app and the report.
 
 ## How a decision is made
 
-The whole path from raw data to a logged order, top to bottom, in the order the code runs it each day. Blue is the factors, amber is Claude, orange is the risk limits, and navy is the order itself.
+The whole path from raw data to a logged order, left to right, in the order the code runs it each day. Blue is the factors, amber is Claude, orange is the risk limits, and navy is the order itself.
 
 ```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 560}}}%%
 flowchart TB
-    A["<b>1 · DAILY DATA</b><br/>NIFTYBEES open, high, low, close<br/>India VIX · USD/INR · Brent crude<br/>Wikipedia pageviews of four crash articles, used two days late<br/><i>all committed in data/, so results never change</i>"]
-    B["<b>2 · FIVE FACTORS</b>, each scored from −1 (stay away) to +1 (own it)<br/><b>Trend</b>: close against its 200-day average<br/><b>Pullback</b>: 2-day RSI, inverted, so a sharp dip scores high<br/><b>Calm</b>: where India VIX sits within its last year<br/><b>Macro pressure</b>: 20-day moves in the rupee and oil<br/><b>Crash attention</b> (our own): last week's reading against the 90-day normal"]
-    C["<b>3 · SMOOTH</b><br/>each score is averaged over about two weeks,<br/>so one noisy day cannot flip the decision"]
-    D{"<b>4 · WHO DECIDES?</b><br/>the same scores either way"}
-    E1["<b>Fixed formula</b><br/>Average the five scores, 20% each<br/>−0.30 or lower: hold nothing<br/>+0.10 or higher: full position<br/>in between: a proportional share"]
-    E2["<b>Claude as the trader</b><br/>Sees the scores now, a week ago and a month ago<br/>No date, no price, no ticker<br/>Answers 0, 25, 50, 75 or 100%,<br/>with conviction, main risk and a reason"]
-    E3[("Claude's answer saved in data/agent/<br/>4,101 days, replayed by the backtest")]
-    F["<b>5 · POSITION SIZE</b>, set by code, not by the trader<br/>Risk cap: with the stop 3 ATR away,<br/>a stop-out should cost about 3% of the account<br/>Take the smaller of the trader's size and the cap"]
-    G{"More than 20 points away<br/>from what is held now?<br/>A full exit always counts"}
-    H1["Proposal: <b>BUY</b> or <b>SELL</b><br/>to the new size"]
-    H2["Proposal: <b>HOLD</b><br/>or <b>STAY OUT</b>"]
-    I0["<b>6 · RISK LIMITS</b><br/>checked at every close, for both traders, in this order"]
-    I1["Account down 20% from the starting amount?<br/>→ SELL everything, switched off until a person restarts it"]
-    I2["Down 12% from its peak?<br/>→ SELL everything, sit out 20 trading days"]
-    I3["Down 4% this month?<br/>→ SELL everything, wait for the next month"]
-    I4["Close under the stop, 3 ATR below the first buy?<br/>→ SELL everything, wait 5 trading days"]
-    I5["A BUY while switched off, cooling off or locked for the month?<br/>→ blocked: HOLD or STAY OUT instead"]
-    J["<b>7 · THE ORDER</b><br/>BUY · SELL · HOLD · STAY OUT<br/>with a written reason and the factor scores behind it"]
-    K["Filled at the next day's open<br/>0.075% cost taken off each side"]
-    L[("Logged: every decision, every trade,<br/>the account value each day")]
-    M["<b>8 · WHAT YOU SEE</b><br/>Backtest report: profit by period, win rate, worst fall, results against targets<br/>What-if runs: each factor and each rule removed in turn<br/>The app: Today · Backtest · Risk · Trades · Try it"]
+    subgraph R1["From data to a decision"]
+        direction LR
+        A["<b>1 · DAILY DATA</b><br/>NIFTYBEES daily prices<br/>India VIX<br/>USD/INR and Brent crude<br/>Wikipedia crash-article<br/>pageviews, 2 days late"]
+        B["<b>2 · FIVE FACTORS</b><br/>each from −1 to +1<br/><b>Trend</b>: 200-day average<br/><b>Pullback</b>: sharp recent dip<br/><b>Calm</b>: India VIX rank<br/><b>Macro</b>: rupee and oil<br/><b>Crash attention</b>: our own"]
+        C["<b>3 · SMOOTH</b><br/>each score averaged<br/>over about two weeks,<br/>so one noisy day<br/>cannot flip the decision"]
+        D{"<b>4 · WHO<br/>DECIDES?</b>"}
+        E1["<b>Fixed formula</b><br/>average of the five scores<br/>below −0.30: hold nothing<br/>above +0.10: full position<br/>in between: a share"]
+        E2["<b>Claude as the trader</b><br/>sees the scores only:<br/>no date, price or ticker<br/>picks 0, 25, 50, 75 or 100%<br/>gives a reason and a risk"]
+        A --> B --> C --> D
+        D -- "formula" --> E1
+        D -- "Claude" --> E2
+    end
 
-    A --> B --> C --> D
-    D -- "formula" --> E1
-    D -- "Claude" --> E2 --> E3
-    E1 --> F
-    E3 --> F
-    F --> G
-    G -- "yes" --> H1
-    G -- "no" --> H2
-    H1 --> I0
-    H2 --> I0
-    I0 --> I1 --> I2 --> I3 --> I4 --> I5 --> J --> K --> L --> M
+    subgraph R2["From a decision to a logged order"]
+        direction LR
+        F["<b>5 · POSITION SIZE</b><br/>set by code, not the trader<br/>a stop-out 3 ATR away<br/>costs about 3% of account<br/>the smaller size wins"]
+        G{"Over 20 points<br/>from what<br/>is held?"}
+        H["<b>6 · RISK LIMITS</b><br/>checked at every close<br/>start −20%: switch off<br/>peak −12%: wait 20 days<br/>month −4%: wait a month<br/>under the stop: wait 5 days<br/>locked out: no buying"]
+        J["<b>7 · THE ORDER</b><br/>BUY, SELL, HOLD<br/>or STAY OUT<br/>with a written reason<br/>filled at the next open<br/>0.075% cost per side"]
+        M["<b>8 · WHAT YOU SEE</b><br/>every decision logged<br/>backtest report<br/>what-if runs<br/>the five-screen app"]
+        F --> G
+        G -- "yes: BUY or SELL" --> H
+        G -- "no: HOLD or STAY OUT" --> H
+        H --> J --> M
+    end
+
+    R1 ==> R2
 
     classDef data fill:#eef3ff,stroke:#0049ff,color:#0b1f4d
     classDef factor fill:#0049ff,stroke:#0033b3,color:#ffffff
@@ -149,9 +136,9 @@ flowchart TB
     classDef order fill:#0b1f4d,stroke:#0b1f4d,color:#ffffff
     class A,M data
     class B factor
-    class E2,E3 claude
-    class I0,I1,I2,I3,I4,I5 risk
-    class J,K,L order
+    class E2 claude
+    class H risk
+    class J order
 ```
 
 **Entry, exit and size.** The formula holds nothing when the score is below −0.30, a full position
