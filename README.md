@@ -99,47 +99,9 @@ April 2026. The test is in the app and the report.
 
 The whole path from raw data to a logged order, left to right, in the order the code runs it each day. Blue is the factors, amber is Claude, orange is the risk limits, and navy is the order itself.
 
-```mermaid
-flowchart TB
-    subgraph R1["From data to a decision"]
-        direction LR
-        A["<b>1 · DAILY DATA</b><br/>NIFTYBEES daily prices<br/>India VIX<br/>USD/INR and Brent crude<br/>Wikipedia crash-article<br/>pageviews, 2 days late"]
-        B["<b>2 · FIVE FACTORS</b><br/>each from −1 to +1<br/><b>Trend</b>: 200-day average<br/><b>Pullback</b>: sharp recent dip<br/><b>Calm</b>: India VIX rank<br/><b>Macro</b>: rupee and oil<br/><b>Crash attention</b>: our own"]
-        C["<b>3 · SMOOTH</b><br/>each score averaged<br/>over about two weeks,<br/>so one noisy day<br/>cannot flip the decision"]
-        D{"<b>4 · WHO<br/>DECIDES?</b>"}
-        E1["<b>Fixed formula</b><br/>average of the five scores<br/>below −0.30: hold nothing<br/>above +0.10: full position<br/>in between: a share"]
-        E2["<b>Claude as the trader</b><br/>sees the scores only:<br/>no date, price or ticker<br/>picks 0, 25, 50, 75 or 100%<br/>gives a reason and a risk"]
-        A --> B --> C --> D
-        D -- "formula" --> E1
-        D -- "Claude" --> E2
-    end
+![How a decision is made: daily data, five factors, smoothing, the formula or Claude, position size, risk limits, the order, and what you see](docs/screenshots/decision-flow.png)
 
-    subgraph R2["From a decision to a logged order"]
-        direction LR
-        F["<b>5 · POSITION SIZE</b><br/>set by code, not the trader<br/>a stop-out 3 ATR away<br/>costs about 3% of account<br/>the smaller size wins"]
-        G{"Over 20 points<br/>from what<br/>is held?"}
-        H["<b>6 · RISK LIMITS</b><br/>checked at every close<br/>start −20%: switch off<br/>peak −12%: wait 20 days<br/>month −4%: wait a month<br/>under the stop: wait 5 days<br/>locked out: no buying"]
-        J["<b>7 · THE ORDER</b><br/>BUY, SELL, HOLD<br/>or STAY OUT<br/>with a written reason<br/>filled at the next open<br/>0.075% cost per side"]
-        M["<b>8 · WHAT YOU SEE</b><br/>every decision logged<br/>backtest report<br/>what-if runs<br/>the five-screen app"]
-        F --> G
-        G -- "yes: BUY or SELL" --> H
-        G -- "no: HOLD or STAY OUT" --> H
-        H --> J --> M
-    end
-
-    R1 ==> R2
-
-    classDef data fill:#eef3ff,stroke:#0049ff,color:#0b1f4d
-    classDef factor fill:#0049ff,stroke:#0033b3,color:#ffffff
-    classDef claude fill:#fff3d6,stroke:#c98a00,color:#3d2a00
-    classDef risk fill:#fdebe3,stroke:#bd3f0b,color:#5a1d05
-    classDef order fill:#0b1f4d,stroke:#0b1f4d,color:#ffffff
-    class A,M data
-    class B factor
-    class E2 claude
-    class H risk
-    class J order
-```
+<sub>Drawn from [docs/decision-flow.mmd](docs/decision-flow.mmd).</sub>
 
 **Entry, exit and size.** The formula holds nothing when the score is below −0.30, a full position
 above +0.10, and a share in between. It trades only when the wanted and held sizes differ by more
