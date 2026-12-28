@@ -1,7 +1,7 @@
 # Demo script (about three minutes)
 
 Start the app: `uv run uvicorn fivefactor.api:app --port 8000`, then open http://localhost:8000.
-[demo.mp4](demo.mp4) is a narrated, captioned recording of the same walk (under four minutes).
+[demo.mp4](demo.mp4) is a narrated, captioned recording of the same walk (a little over three minutes).
 The app is five screens, picked from the bar at the top: Today, Backtest, Risk, Trades, Try it.
 
 1. **Today.** One word, the order, and the sentence explaining it. The 100 dots are the account:

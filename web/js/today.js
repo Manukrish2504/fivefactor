@@ -107,7 +107,7 @@ async function askClaude(view) {
   live = "busy";
   view.redraw();
   try {
-    live = await getJson("/api/agent/live", ownKey && { "X-Claude-Key": ownKey });
+    live = await getJson("/api/agent/live", ownKey ? { "X-Claude-Key": ownKey } : undefined);
   } catch (error) {
     live = { error: error.message };
   }

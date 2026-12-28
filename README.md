@@ -191,7 +191,7 @@ used as a yardstick, not as a reason to stop trading.
 | **Trades** | **Try it** |
 | ![Every trade on a timeline, with the reason for each order](docs/screenshots/trades.png) | ![Switch a factor off and the backtest runs again](docs/screenshots/try-it.png) |
 
-[docs/demo.mp4](docs/demo.mp4) is a narrated walk through the running app (under four minutes,
+[docs/demo.mp4](docs/demo.mp4) is a narrated walk through the running app (a little over three minutes,
 synthetic voice, with captions), recorded from the real app including a live question to Claude.
 
 ## Quick start
