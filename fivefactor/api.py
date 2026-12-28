@@ -4,6 +4,9 @@ Read-only: nothing here places orders or touches real money. The only user input
 is a settings dict for /api/simulate, which is validated in config.with_overrides.
 """
 
+import contextlib
+import hashlib
+import json
 import re
 from dataclasses import asdict
 from functools import lru_cache
@@ -22,13 +25,36 @@ from fivefactor.factors import FACTOR_INFO
 from fivefactor.report import PERIODS, TRADERS, build_report, period_data, plain
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+CACHE_DIR = WEB_DIR.parent / "data" / "cache"
 _KEY_SHAPE = re.compile(r"sk-ant-[A-Za-z0-9_-]{20,200}")
 app = FastAPI(title="Five-Factor Trading Decision System", docs_url="/api/docs", redoc_url=None)
 
 
+@lru_cache(maxsize=1)
+def _fingerprint() -> str:
+    """Changes whenever the code or the data does, so a saved report can never be out of date."""
+    digest = hashlib.sha256()
+    root = WEB_DIR.parent
+    for path in sorted([*root.glob("fivefactor/*.py"), *root.glob("data/**/*.csv")]):
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
 @lru_cache(maxsize=4)
 def _default_report(period: str, trader: str = "rules") -> dict:
-    return build_report(Config(), period, trader=trader)
+    """The report with the frozen settings. It takes seconds to compute, so it is saved to
+    disk and reused until the code or data changes. A hosted copy ships with the saved files:
+    open the app once before deploying to make them."""
+    saved = CACHE_DIR / f"{period}-{trader}-{_fingerprint()}.json"
+    if saved.exists():
+        return json.loads(saved.read_text())
+    report = build_report(Config(), period, trader=trader)
+    with contextlib.suppress(OSError):  # a hosted copy's disk is read-only: skip saving
+        CACHE_DIR.mkdir(exist_ok=True)
+        for stale in CACHE_DIR.glob(f"{period}-{trader}-*.json"):
+            stale.unlink()
+        saved.write_text(json.dumps(report))
+    return report
 
 
 def _report_or_404(period: str, trader: str) -> dict:
