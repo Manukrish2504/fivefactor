@@ -3,7 +3,7 @@
 import { postJson } from "./api.js";
 import { lineChart } from "./chart.js";
 import { el } from "./dom.js";
-import { FACTORS, FACTOR_NAMES, day, millions, number, percent, signed } from "./format.js";
+import { FACTORS, FACTOR_NAMES, day, lakhs, number, percent, signed } from "./format.js";
 
 // Each slider steps through a short list of values; the frozen rules sit on one of the steps.
 const SLIDERS = [
@@ -82,10 +82,10 @@ export function tryScreen(view) {
         lineChart({
           series: [{ values: curve.map((p) => p.benchmark), color: "#d67a00" }, { values: base.curve.map((p) => p.equity), color: "#8fa0c0" }, { values: curve.map((p) => p.equity), color: "#0049ff", wide: true }],
           dates: curve.map((p) => p.date),
-          format: (v) => (v ? `${number(v / 1e6, 1)}M` : "0"),
+          format: (v) => (v ? `${Number((v / 1e5).toFixed(1))}L` : "0"),
           label: "Day to read",
           onRead(i) {
-            const texts = [day(curve[i].date), millions(curve[i].equity), millions(base.curve[i].equity), millions(curve[i].benchmark)];
+            const texts = [day(curve[i].date), lakhs(curve[i].equity), lakhs(base.curve[i].equity), lakhs(curve[i].benchmark)];
             readout.forEach((node, n) => { node.textContent = texts[n]; });
             return `${texts[0]}: your version ${texts[1]}, frozen rules ${texts[2]}`;
           },

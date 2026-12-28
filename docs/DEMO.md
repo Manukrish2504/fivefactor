@@ -5,7 +5,7 @@ Start the app: `uv run uvicorn fivefactor.api:app --port 8000`, then open http:/
 The app is five screens, picked from the bar at the top: Today, Backtest, Risk, Trades, Try it.
 
 1. **Today.** One word, the order, and the sentence explaining it. The 100 dots are the account:
-   blue coins are invested, amber ones are about to be bought or sold, hollow ones stay in cash.
+   blue dots are invested, amber ones are about to be bought or sold, hollow ones stay in cash.
    On the right are the five factor scores. Open **Crash attention**: it is our own factor, built
    from Wikipedia pageviews, and the chips say whether the backtest found it helped.
 2. **Ask Claude.** Click **Ask Claude to decide**. A few seconds later Claude's own answer for the

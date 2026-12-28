@@ -1,1 +1,1 @@
-"""5-factor trading decision system. Paper money only (Dumroo Coins)."""
+"""5-factor trading decision system. Paper money only, in rupees."""

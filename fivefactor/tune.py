@@ -51,7 +51,7 @@ def run_grid() -> pd.DataFrame:
         for label, (start, end) in STRETCHES.items():
             stats = full_stats(
                 run_backtest(market, factors, cfg, start, end),
-                cfg.starting_coins,
+                cfg.starting_cash,
                 cfg.monthly_target,
             )
             row[f"{label} return"] = stats["cagr"]

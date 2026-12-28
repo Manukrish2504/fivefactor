@@ -1,7 +1,7 @@
 // Trades: every trade on a timeline and in a list, and the reason for each order inside the chosen one.
 
 import { bar, chip, el, head, icon, periodPicker, svg } from "./dom.js";
-import { FACTORS, FACTOR_NAMES, day, number, signed, why } from "./format.js";
+import { FACTORS, FACTOR_NAMES, day, number, rupees, signed, why } from "./format.js";
 
 let chosen = { key: "", trade: 0, step: 0 }; // which trade and which of its orders; reset when `key` changes
 let listScroll = 0; // how far the trade list is scrolled, kept across redraws
@@ -39,7 +39,7 @@ export function tradesScreen(view) {
   }
   const lane = el("div", { class: "card lane", role: "group", "aria-label": "Every trade in time order" },
     ...trades.map((trade, i) => {
-      const label = `${day(trade.entry_date)} to ${day(trade.exit_date)}, ${signed(trade.pnl, 0)} coins`;
+      const label = `${day(trade.entry_date)} to ${day(trade.exit_date)}, ${signed(trade.pnl, 0)} rupees`;
       return el("button", { type: "button", class: trade.pnl < 0 ? "down" : "up", "aria-pressed": String(i === chosen.trade), "aria-label": label, title: label,
         style: `left:${across(trade.entry_date)}%;width:calc(${across(trade.exit_date) - across(trade.entry_date)}% - 2px)`, onclick: () => pick(i) });
     }),
@@ -47,7 +47,7 @@ export function tradesScreen(view) {
 
   const result = (value) => (value < 0 ? "lose" : "gain");
   const list = el("section", { class: "card list scrolls", "aria-label": "Trade log" }, el("table", { class: "log" },
-    el("thead", {}, el("tr", {}, ...["Bought", "Days held", "Result, coins", "Of account"].map((name) => el("th", { scope: "col" }, name)))),
+    el("thead", {}, el("tr", {}, ...["Bought", "Days held", "Result, ₹", "Of account"].map((name) => el("th", { scope: "col" }, name)))),
     el("tbody", {}, ...trades.map((trade, i) => el("tr", { "aria-selected": String(i === chosen.trade), onclick: () => pick(i) },
       el("td", {}, el("button", { type: "button" }, day(trade.entry_date))),
       el("td", {}, String(trade.days_held)),
@@ -86,7 +86,7 @@ function detail(view, trade, pick) {
       el("div", {}, el("small", {}, "Bought"), el("b", {}, day(trade.entry_date)), el("small", {}, `at ${number(trade.entry_price)}`)),
       svg("svg", { width: 28, height: 16, viewBox: "0 0 28 16", fill: "none", stroke: "#4a5565", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, svg("path", { d: "M2 8h23M19 2l6 6-6 6" })),
       el("div", {}, el("small", {}, "Sold"), el("b", {}, day(trade.exit_date)), el("small", {}, `at ${number(trade.exit_price)}, after ${trade.days_held} days`)),
-      el("div", {}, el("small", {}, "Result"), el("b", { class: trade.pnl < 0 ? "lose" : "gain" }, `${signed(trade.pnl, 0)} DC`), el("small", {}, `${signed(trade.pnl_pct_equity * 100, 1)}% of account`))),
+      el("div", {}, el("small", {}, "Result"), el("b", { class: trade.pnl < 0 ? "lose" : "gain" }, rupees(trade.pnl)), el("small", {}, `${signed(trade.pnl_pct_equity * 100, 1)}% of account`))),
     el("div", { class: "tools", style: "margin:18px 0 12px" },
       el("div", { style: "display:flex;align-items:center;gap:12px" }, chip(verb, order.action === "BUY" ? "chip" : "chip warn"), el("strong", { style: "font-size:17px;font-weight:650" }, day(order.date))),
       el("div", { style: "display:flex;align-items:center;gap:10px" }, el("span", { class: "soft" }, `Order ${step + 1} of ${orders.length}`),

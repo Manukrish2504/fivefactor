@@ -1,6 +1,6 @@
 # Money and risk
 
-- Paper money only, denominated in Dumroo Coins (DC). Nothing in this repo may place a real order.
+- Paper money only, in rupees. Nothing in this repo may place a real order.
 - Every fill pays `cost_per_side`. The stop fires on a close below it and sells at the next
   open (`stop_on_close`): a stop is a trigger, not a guaranteed price.
 - Position size is the smaller of what the score asks for (`engine.target_exposure`) and

@@ -82,8 +82,8 @@
 .plan { font-size: 25px; line-height: 1.25; font-weight: 600; letter-spacing: -0.028em; text-wrap: balance; }
 .why { margin-top: 14px !important; max-width: 60ch; font-size: 16px; color: #344054; text-wrap: pretty; }
 .disc { display: grid; gap: 12px; align-content: start; margin: 0; }
-.coins { display: block; width: 100%; height: auto; }
-.coins circle { transition: fill 280ms ease, stroke 280ms ease, r 280ms var(--ease-out); }
+.cluster { display: block; width: 100%; height: auto; }
+.cluster circle { transition: fill 280ms ease, stroke 280ms ease, r 280ms var(--ease-out); }
 .key { display: grid; gap: 2px; font-size: 14px; color: var(--ink-2); }
 .key > li { display: grid; grid-template-columns: 12px 30px 1fr; align-items: center; gap: 6px; }
 .key li > b { color: var(--ink); font-size: 16px; text-align: right; }

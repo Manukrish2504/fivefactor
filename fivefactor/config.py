@@ -17,7 +17,7 @@ HOLDOUT_END = "2015-06-30"
 @dataclass(frozen=True)
 class Config:
     # --- money (paper only) ---
-    starting_coins: float = 1_000_000.0  # Dumroo Coins; 1 DC behaves like 1 rupee
+    starting_cash: float = 1_000_000.0  # rupees: Rs 10 lakh of paper money
 
     # --- decision engine ---
     # Equal weights: with five factors and ~6 years of dev data, fitted weights would
@@ -68,7 +68,7 @@ class Config:
     monthly_loss_limit: float = 0.04  # -4% in a month: go flat until the next month
     drawdown_breaker: float = 0.12  # -12% from peak equity: go flat and cool off
     cooloff_days: int = 20  # trading days to sit out after the breaker trips
-    max_total_loss: float = 0.20  # -20% from starting coins: system switches itself off
+    max_total_loss: float = 0.20  # -20% from the starting cash: system switches itself off
 
     # --- costs (NSE cash-segment ETF delivery, Dec 2026 rates) ---
     # ~2 bps statutory charges + 5 bps slippage at the open, per side.
@@ -80,7 +80,7 @@ class Config:
 
 # Allowed range for each field when a config arrives from the web UI.
 _BOUNDS: dict[str, tuple[float, float]] = {
-    "starting_coins": (1_000, 1e9),
+    "starting_cash": (1_000, 1e9),
     **{f"w_{name}": (0.0, 1.0) for name in FACTORS},
     "smooth_days": (1, 60),
     "full_score": (-1.0, 1.0),

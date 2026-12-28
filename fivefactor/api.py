@@ -68,7 +68,7 @@ def meta() -> dict:
             for t, label in TRADERS.items()
             if t == "rules" or all(agent.load_calls(p) is not None for p in PERIODS)
         },
-        "currency": "Dumroo Coins (DC). Paper money only.",
+        "currency": "Indian rupees. Paper money only.",
     }
 
 

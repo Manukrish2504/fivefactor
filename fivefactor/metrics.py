@@ -75,12 +75,10 @@ def full_stats(result: BacktestResult, start_value: float, monthly_target: float
     }
 
 
-def buy_and_hold(
-    market: pd.DataFrame, start: str, end: str, coins: float, cost: float
-) -> pd.Series:
+def buy_and_hold(market: pd.DataFrame, start: str, end: str, cash: float, cost: float) -> pd.Series:
     """Benchmark: put everything in at the first open, pay the cost once, never sell."""
     bars = market.loc[start:end]
-    shares = coins / (bars["open"].iloc[0] * (1 + cost))
+    shares = cash / (bars["open"].iloc[0] * (1 + cost))
     return shares * bars["close"]
 
 

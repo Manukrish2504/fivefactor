@@ -1,4 +1,4 @@
-// Today: the latest decision in one word, where the coins go, what Claude says, and the five factors.
+// Today: the latest decision in one word, where the money goes, what Claude says, and the five factors.
 
 import { getJson } from "./api.js";
 import { bar, chip, el, svg } from "./dom.js";
@@ -27,13 +27,13 @@ function decision(view) {
       el("h1", { class: `word ${word.length > 4 ? "long" : word.length > 3 ? "wide" : ""}` }, word),
       el("p", { class: "plan" }, plan),
       el("p", { class: "why" }, (view.trader === "claude" ? "Claude: " : "") + why(today.reason))),
-    coins(held, want),
+    cluster(held, want),
     claudeCard(view),
     honest(view));
 }
 
-/** 100 dots, one per coin in every hundred: invested, about to move, or cash. */
-function coins(held, want) {
+/** 100 dots, one per rupee in every hundred: invested, about to move, or cash. */
+function cluster(held, want) {
   const low = Math.min(held, want), high = Math.max(held, want), verb = want < held ? "sell" : "buy";
   const dots = Array.from({ length: 100 }, (_, k) => {
     const radius = 9.7 * Math.sqrt(k + 0.5), angle = k * 2.39996; // sunflower spiral: even spacing
@@ -42,7 +42,7 @@ function coins(held, want) {
   });
   const key = (style, count, text) => el("li", {}, el("span", { class: "dot", style }), el("b", {}, String(count)), el("span", {}, text));
   return el("figure", { class: "disc" },
-    svg("svg", { class: "coins", viewBox: "-104 -104 208 208", role: "img", "aria-label": `Of every 100 coins: ${low} invested, ${high - low} to ${verb}, ${100 - high} in cash` }, ...dots),
+    svg("svg", { class: "cluster", viewBox: "-104 -104 208 208", role: "img", "aria-label": `Of every 100 rupees: ${low} invested, ${high - low} to ${verb}, ${100 - high} in cash` }, ...dots),
     el("figcaption", {}, el("ul", { class: "key" },
       key(`background:${BLUE}`, low, "already invested"),
       high > low && key(`background:${AMBER}`, high - low, `to ${verb}`),

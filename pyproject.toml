@@ -1,7 +1,7 @@
 [project]
 name = "fivefactor"
 version = "0.1.0"
-description = "5-factor trading decision system for NIFTYBEES (NSE), paper-traded in Dumroo Coins"
+description = "5-factor trading decision system for NIFTYBEES (NSE), paper-traded in rupees"
 requires-python = ">=3.11,<3.14"
 dependencies = ["pandas>=2.2", "numpy>=1.26", "anthropic>=1.0",
     "fastapi>=0.115", "uvicorn>=0.30"]

@@ -25,7 +25,7 @@ export function riskScreen(view) {
 
 function limitRows({ config, stats, trades, curve, decisions }) {
   const overPlan = trades.filter((trade) => trade.pnl_pct_equity < -config.risk_per_trade).length;
-  const lowest = Math.max(0, 1 - Math.min(...curve.map((point) => point.equity)) / config.starting_coins);
+  const lowest = Math.max(0, 1 - Math.min(...curve.map((point) => point.equity)) / config.starting_cash);
   const monthsStopped = new Set(decisions.filter((d) => d.reason.startsWith("Monthly loss limit")).map((d) => d.date.slice(0, 7))).size;
   const breakerTrips = decisions.filter((d) => d.reason.startsWith("Drawdown breaker")).length;
   return [
@@ -39,7 +39,7 @@ function limitRows({ config, stats, trades, curve, decisions }) {
       rule: `Down ${percent(config.drawdown_breaker, 0)} from the high: sell, and sit out ${config.cooloff_days} trading days.`,
       outcome: `Worst fall was ${percent(stats.max_drawdown)}. The breaker tripped ${TIMES(breakerTrips)}.` },
     { name: "Total loss", limit: config.max_total_loss, actual: lowest,
-      rule: `Down ${percent(config.max_total_loss, 0)} from the starting coins: switch off until a person restarts it.`,
+      rule: `Down ${percent(config.max_total_loss, 0)} from the starting amount: switch off until a person restarts it.`,
       outcome: lowest > 0 ? `At its lowest the account was ${percent(lowest)} below its start.` : "The account never closed below where it started." },
   ];
 }

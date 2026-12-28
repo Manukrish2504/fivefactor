@@ -14,8 +14,10 @@ export const signed = (value, places = 2) => sign(value, places, true) + digits(
 /** 0.041 -> "4.1%". */
 export const percent = (value, places = 1) => `${number(value * 100, places)}%`;
 export const signedPercent = (value, places = 1) => `${signed(value * 100, places)}%`;
-/** 1280000 -> "DC 1.28M". */
-export const millions = (coins) => `DC ${number(coins / 1e6, 2)}M`;
+/** 1280000 -> "₹12.8 lakh" (1 lakh = 100,000). */
+export const lakhs = (rupees) => `₹${number(rupees / 1e5, 1)} lakh`;
+/** 109094 -> "+₹109,094". */
+export const rupees = (value) => signed(value, 0).replace(/^(\D?)/, "$1₹");
 export const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** "2026-12-24" -> "24 Dec 2026". */

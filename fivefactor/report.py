@@ -103,7 +103,7 @@ def variants(cfg: Config) -> list[tuple[str, str, Config]]:
 
 
 def _stats(result: BacktestResult, cfg: Config) -> dict:
-    return metrics.full_stats(result, cfg.starting_coins, cfg.monthly_target)
+    return metrics.full_stats(result, cfg.starting_cash, cfg.monthly_target)
 
 
 @lru_cache(maxsize=2)
@@ -182,15 +182,15 @@ def build_report(cfg: Config, period: str, what_ifs: bool = True, trader: str = 
     result = runs[trader]
     what_ifs = what_ifs and trader == "rules"  # the what-ifs change the formula's settings
     stats = _stats(result, cfg)
-    bench = metrics.buy_and_hold(market, start, end, cfg.starting_coins, cfg.cost_per_side)
-    bench_stats = metrics.summary(bench, cfg.starting_coins)
-    matched = metrics.constant_exposure(bench, cfg.starting_coins, stats["exposure"])
-    matched_stats = metrics.summary(matched, cfg.starting_coins)
+    bench = metrics.buy_and_hold(market, start, end, cfg.starting_cash, cfg.cost_per_side)
+    bench_stats = metrics.summary(bench, cfg.starting_cash)
+    matched = metrics.constant_exposure(bench, cfg.starting_cash, stats["exposure"])
+    matched_stats = metrics.summary(matched, cfg.starting_cash)
 
-    monthly = metrics.period_returns(result.equity, cfg.starting_coins, "ME")
-    yearly = metrics.period_returns(result.equity, cfg.starting_coins, "YE")
-    bench_yearly = metrics.period_returns(bench, cfg.starting_coins, "YE")
-    low, high = metrics.bootstrap_sharpe_interval(result.equity, cfg.starting_coins)
+    monthly = metrics.period_returns(result.equity, cfg.starting_cash, "ME")
+    yearly = metrics.period_returns(result.equity, cfg.starting_cash, "YE")
+    bench_yearly = metrics.period_returns(bench, cfg.starting_cash, "YE")
+    low, high = metrics.bootstrap_sharpe_interval(result.equity, cfg.starting_cash)
 
     comparison = [
         _row(TRADERS[trader], stats),

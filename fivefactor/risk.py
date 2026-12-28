@@ -59,7 +59,7 @@ def update_month_locks(acct: Account, cfg: Config) -> None:
 def forced_exit_reason(acct: Account, cfg: Config) -> str | None:
     """A limit that says 'get flat now', or None. Also updates the account's lockouts."""
     update_month_locks(acct, cfg)
-    if acct.equity <= cfg.starting_coins * (1 - cfg.max_total_loss):
+    if acct.equity <= cfg.starting_cash * (1 - cfg.max_total_loss):
         acct.switched_off = True
         return f"Max total loss of {cfg.max_total_loss:.0%} reached: system switched off"
     if acct.drawdown >= cfg.drawdown_breaker:

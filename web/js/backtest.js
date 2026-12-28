@@ -2,7 +2,7 @@
 
 import { lineChart } from "./chart.js";
 import { bar, chip, el, head, periodPicker, segmented } from "./dom.js";
-import { FACTORS, FACTOR_NAMES, capital, day, judge, millions, number, percent, signed } from "./format.js";
+import { FACTORS, FACTOR_NAMES, capital, day, judge, lakhs, number, percent, signed } from "./format.js";
 
 const BLUE = "#0049ff", ORANGE = "#d67a00";
 const VIEWS = [["account", "Account"], ["falls", "Falls"], ["months", "Months"], ["years", "Years"], ["helped", "What helped"]];
@@ -48,7 +48,7 @@ function lines(view) {
   const benchFall = curve.map((point) => { peak = Math.max(peak, point.benchmark); return (point.benchmark / peak - 1) * 100; });
   const mine = curve.map((point) => (falls ? -Math.abs(point.drawdown) * 100 : point.equity));
   const theirs = falls ? benchFall : curve.map((point) => point.benchmark);
-  const show = (value) => (falls ? `${number(value, 1)}%` : millions(value));
+  const show = (value) => (falls ? `${number(value, 1)}%` : lakhs(value));
   const readout = ["day", "mine", "theirs"].map(() => el("strong"));
   readout[0].style.minWidth = "104px";
   return el("div", {},
@@ -58,7 +58,7 @@ function lines(view) {
     lineChart({
       series: [{ values: theirs, color: ORANGE }, { values: mine, color: BLUE }],
       dates: curve.map((point) => point.date),
-      format: (value) => (falls ? `${number(value, 0)}%` : value ? `${number(value / 1e6, 1)}M` : "0"),
+      format: (value) => (falls ? `${number(value, 0)}%` : value ? `${Number((value / 1e5).toFixed(1))}L` : "0"),
       label: "Day to read",
       onRead(i) {
         readDate = curve[i].date;
@@ -145,9 +145,9 @@ function numbers({ report }) {
     ["Return for the bumps (Sharpe)", number(stats.sharpe)],
     ["Its likely range", `${number(low)} to ${number(high)}`],
     ["Trades won", `${Math.round(stats.win_rate * stats.trades)} of ${stats.trades}`],
-    ["Coins won per coin lost", number(stats.profit_factor)],
+    ["Rupees won per rupee lost", number(stats.profit_factor)],
     ["Money at work", percent(stats.exposure, 0)],
-    ["Costs, already taken off", `DC ${number(stats.total_costs, 0)}`],
+    ["Costs, already taken off", `₹${number(stats.total_costs, 0)}`],
   ];
   return el("section", { class: "card", style: "flex:1", "aria-label": "The numbers" },
     el("h2", {}, "The numbers"),

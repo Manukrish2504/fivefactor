@@ -4,13 +4,15 @@
 
 **A trading decision system that weighs five factors, explains every order, and reports what its backtest actually found.**
 
-Dumroo Hackathon 2026 · Problem 1 (Finance) · NIFTYBEES ETF on NSE · paper money in Dumroo Coins
+Dumroo Hackathon 2026 · Problem 1 (Finance) · NIFTYBEES ETF on NSE · paper money in rupees
 
 [![checks](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml/badge.svg)](https://github.com/Manukrish2504/fivefactor/actions/workflows/ci.yml)
 
 [Demo video](docs/demo.mp4) · [One-page write-up](docs/ONE_PAGER.md) · [Backtest report](docs/BACKTEST_REPORT.md) · [Demo script](docs/DEMO.md)
 
-![A short tour: today's decision, Claude's live answer, the backtest, and the insider-buying test](docs/screenshots/tour.gif)
+[![Watch the demo video: a narrated walk through the running app](docs/screenshots/video-poster.jpg)](docs/demo.mp4)
+
+*Click the picture to play the narrated demo.*
 
 </div>
 
@@ -30,7 +32,7 @@ Either way, **code enforces every risk limit**. Neither trader can override a st
 |---|---|
 | Product and market | NIFTYBEES (NIFTY 50 ETF), NSE cash, long or flat |
 | Data | Daily bars, 2007 to 2026, committed in `data/` so results never change |
-| Account | 1,000,000 Dumroo Coins (DC), paper money |
+| Account | ₹10,00,000 (10 lakh) of paper money |
 | Costs | 0.075% per side, taken off every order |
 | Timing | Decide at the close, fill at the next day's open |
 | Tests | 31 automated checks, including proofs that no factor or fill price sees the future |
@@ -93,15 +95,127 @@ April 2026. The test is in the app and the report.
 
 ## How a decision is made
 
+The whole path from raw data to a logged order, in the order the code runs it each day. Blue boxes are the factors, amber is Claude, orange is a risk limit, and navy is the order itself.
+
 ```mermaid
-flowchart LR
-    A["Daily data<br/>prices, India VIX,<br/>USD/INR, Brent, Wikipedia"] --> B["Five factor scores<br/>each from −1 to +1"]
-    B --> C["Average score,<br/>smoothed"]
-    C --> D{"Who decides?"}
-    D -- "Fixed formula" --> E["Position size wanted"]
-    D -- "Claude, shown scores only" --> E
-    E --> F["Risk limits, in code"]
-    F --> G["Order at the next open,<br/>with a written reason"]
+flowchart TB
+    subgraph S1["1 · DAILY DATA — committed in data/, so results never change"]
+        D1["<b>NIFTYBEES</b><br/>open, high, low, close"]
+        D2["<b>India VIX</b><br/>the market's fear gauge"]
+        D3["<b>USD/INR and Brent crude</b><br/>the rupee and oil"]
+        D4["<b>Wikipedia pageviews</b><br/>four crash articles,<br/>used two days late"]
+    end
+
+    subgraph S2["2 · FIVE FACTORS — each scores from −1 (stay away) to +1 (own it)"]
+        F1["<b>Trend</b><br/>close against its<br/>200-day average"]
+        F2["<b>Pullback</b><br/>2-day RSI, inverted:<br/>a sharp dip scores high"]
+        F3["<b>Calm</b><br/>VIX rank within<br/>its last year"]
+        F4["<b>Macro pressure</b><br/>20-day moves in<br/>the rupee and oil"]
+        F5["<b>Crash attention</b> · our own<br/>last week's reading against<br/>the 90-day normal"]
+    end
+    D1 --> F1
+    D1 --> F2
+    D2 --> F3
+    D3 --> F4
+    D4 --> F5
+
+    SM["3 · SMOOTH — each score averaged over about two weeks,<br/>so one noisy day cannot flip the decision"]
+    F1 --> SM
+    F2 --> SM
+    F3 --> SM
+    F4 --> SM
+    F5 --> SM
+
+    SM --> WHO{"4 · WHO DECIDES?<br/>same scores either way"}
+
+    subgraph FT["Fixed formula"]
+        T1["Average the five scores,<br/>equal weights of 20% each"]
+        T2["−0.30 or lower: hold nothing<br/>+0.10 or higher: full position<br/>in between: a proportional share"]
+        T1 --> T2
+    end
+    subgraph CT["Claude as the trader"]
+        C1["Blind state: the scores now,<br/>a week ago and a month ago.<br/>No date, no price, no ticker"]
+        C2["Rulebook + blind state go to Claude.<br/>It answers 0, 25, 50, 75 or 100%,<br/>with conviction, main risk and a reason"]
+        C3[("Answer saved in data/agent/<br/>4,101 days, replayed by the backtest")]
+        C1 --> C2 --> C3
+    end
+    WHO -- "formula" --> T1
+    WHO -- "Claude" --> C1
+
+    subgraph S5["5 · POSITION SIZE — code, not the trader"]
+        W["Size the trader wants"]
+        CAP["Risk cap: with the stop 3 ATR away,<br/>a stop-out should cost about 3% of the account"]
+        MIN["Take the smaller of the two"]
+        BAND{"More than 20 points away<br/>from what is held now?<br/>(a full exit always counts)"}
+        W --> MIN
+        CAP --> MIN
+        MIN --> BAND
+    end
+    T2 --> W
+    C3 --> W
+    D1 -. "14-day ATR" .-> CAP
+
+    BAND -- "no" --> KEEP["Proposal: HOLD or STAY OUT"]
+    BAND -- "yes" --> PROP["Proposal: BUY or SELL<br/>to the new size"]
+
+    subgraph S6["6 · RISK LIMITS — checked at every close, for both traders"]
+        G1{"Account down 20%<br/>from the starting amount?"}
+        G2{"Down 12%<br/>from its peak?"}
+        G3{"Down 4%<br/>this month?"}
+        G4{"Close under the stop?<br/>3 ATR below the first buy"}
+        G5{"Is this a BUY while switched off,<br/>cooling off or locked for the month?"}
+        X1["SELL everything.<br/>Switched off until a person restarts it"]
+        X2["SELL everything.<br/>Sit out 20 trading days"]
+        X3["SELL everything.<br/>Wait for the next month"]
+        X4["SELL everything.<br/>Wait 5 trading days"]
+        X5["Buy blocked:<br/>HOLD or STAY OUT"]
+        G1 -- "no" --> G2
+        G2 -- "no" --> G3
+        G3 -- "no" --> G4
+        G4 -- "no" --> G5
+        G1 -- "yes" --> X1
+        G2 -- "yes" --> X2
+        G3 -- "yes" --> X3
+        G4 -- "yes" --> X4
+        G5 -- "yes" --> X5
+    end
+    KEEP --> G1
+    PROP --> G1
+
+    G5 -- "no" --> OK["The proposal stands"]
+
+    subgraph S7["7 · THE ORDER"]
+        ORD["BUY · SELL · HOLD · STAY OUT<br/>with a written reason and the factor scores behind it"]
+        FILL["Filled at the next day's open,<br/>0.075% cost taken off each side"]
+        LOG[("Logged: every decision, every trade,<br/>the account value each day")]
+        ORD --> FILL --> LOG
+    end
+    OK --> ORD
+    X1 --> ORD
+    X2 --> ORD
+    X3 --> ORD
+    X4 --> ORD
+    X5 --> ORD
+
+    subgraph S8["8 · WHAT YOU SEE"]
+        R1["Backtest report<br/>profit by period, win rate,<br/>worst fall, results against targets"]
+        R2["What-if runs<br/>each factor and rule removed in turn"]
+        R3["The app<br/>Today · Backtest · Risk · Trades · Try it"]
+    end
+    LOG --> R1
+    LOG --> R2
+    LOG --> R3
+
+    classDef data fill:#eef3ff,stroke:#0049ff,color:#0b1f4d
+    classDef factor fill:#0049ff,stroke:#0033b3,color:#ffffff
+    classDef claude fill:#fff3d6,stroke:#c98a00,color:#3d2a00
+    classDef risk fill:#fdebe3,stroke:#bd3f0b,color:#5a1d05
+    classDef order fill:#0b1f4d,stroke:#0b1f4d,color:#ffffff
+    class D1,D2,D3,D4 data
+    class F1,F2,F3,F4,F5 factor
+    class C1,C2,C3 claude
+    class G1,G2,G3,G4,G5,X1,X2,X3,X4,X5 risk
+    class ORD,FILL,LOG order
 ```
 
 **Entry, exit and size.** The formula holds nothing when the score is below −0.30, a full position
@@ -123,13 +237,19 @@ Four limits, each wider than the last, enforced by code for both traders.
 | One trade | Size the position so a stop-out costs about 3% of the account | Worst trade lost 5.8% |
 | One month | Down 4% in a month: sell and wait for the next month | Worst month was −5.8% |
 | Fall from the peak | Down 12% from the high: sell and sit out 20 trading days | Worst fall was 22.7% |
-| Total loss | Down 20% from the starting coins: switch off until a person restarts it | Never reached |
+| Total loss | Down 20% from the starting amount: switch off until a person restarts it | Never reached |
 
 Three of the four were overshot, because limits are checked at the close and a breaker can trip
 more than once. The Risk screen shows this instead of hiding it. Profit target: +1% a month,
 used as a yardstick, not as a reason to stop trading.
 
 ## The app
+
+<div align="center">
+
+![A short tour of the five screens](docs/screenshots/tour.gif)
+
+</div>
 
 | Today | Claude, asked live |
 |---|---|
@@ -222,7 +342,7 @@ Then run `uv run pytest` and `uv run python -m fivefactor report`.
   1.22, includes zero.
 - It can only own the index or not. In a long decline the best it can do is sit out.
 - A stop waits for the close and sells at the next open, so a trade can lose more than planned.
-- Idle coins earn no interest, and today's cost rate is applied to every year.
+- Idle cash earns no interest, and today's cost rate is applied to every year.
 
 The full list, what we left out and why, and the log of what AI got wrong along the way are in
 the [one-page write-up](docs/ONE_PAGER.md).

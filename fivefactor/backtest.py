@@ -32,7 +32,7 @@ class Trade:
     exit_date: str = ""
     exit_price: float = 0.0
     exit_reason: str = ""
-    pnl: float = 0.0  # coins, after costs
+    pnl: float = 0.0  # rupees, after costs
     pnl_pct_equity: float = 0.0  # pnl as a share of equity when the trade was opened
     costs: float = 0.0
     days_held: int = 0
@@ -66,8 +66,8 @@ def run_backtest(
     atr = compute_atr(market, cfg.atr_days)
     scores = smoothed(factors, cfg)
     days = market.loc[start:end].index
-    cash, shares, stop = cfg.starting_coins, 0, 0.0
-    acct = risk.Account(cfg.starting_coins, cfg.starting_coins, cfg.starting_coins)
+    cash, shares, stop = cfg.starting_cash, 0, 0.0
+    acct = risk.Account(cfg.starting_cash, cfg.starting_cash, cfg.starting_cash)
     trade: Trade | None = None
     entry_equity = entry_index = 0
     pending: tuple[float, str] | None = None  # (wanted exposure, reason) for the next open

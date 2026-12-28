@@ -243,18 +243,18 @@ def test_gap_through_stop_fills_at_the_open_not_the_stop():
     assert trade.pnl_pct_equity < -TOY.risk_per_trade  # so the loss exceeds the plan
 
 
-def test_staying_out_keeps_coins_untouched():
+def test_staying_out_keeps_cash_untouched():
     market = toy_market([100, 90, 80, 70, 60, 50])
     result = run_backtest(market, toy_factors(market, [-1] * 6), TOY, "2024-01-01", "2024-01-31")
     assert not result.trades
-    assert (result.equity == TOY.starting_coins).all()
+    assert (result.equity == TOY.starting_cash).all()
 
 
 def test_equity_matches_trade_pnl():
     market = load_market()
     result = run_backtest(market, compute_factors(market), CFG, "2018-01-01", "2019-12-31")
     total_pnl = sum(t.pnl for t in result.trades)
-    assert result.equity.iloc[-1] == pytest.approx(CFG.starting_coins + total_pnl)
+    assert result.equity.iloc[-1] == pytest.approx(CFG.starting_cash + total_pnl)
 
 
 # ---------- settings from the web UI ----------

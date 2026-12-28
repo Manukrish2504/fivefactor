@@ -1,7 +1,7 @@
 # FiveFactor: design, limits and AI log
 
 Dumroo Hackathon 2026, Problem 1. One product (NIFTYBEES ETF, NIFTY 50), one market (NSE cash),
-long or flat, daily data, paper money in Dumroo Coins (DC).
+long or flat, daily data, paper money in rupees.
 
 **Result in one line:** on older data (2009 to 2015) the system made about +4% a year against
 +17.7% for buy and hold. It makes money and holds less in rough markets, but its timing does not
@@ -81,4 +81,4 @@ interface was rebuilt by Claude from a design we supplied, in plain JavaScript w
 | Raw Yahoo bars, a 15 bps cost guess, "smaller drawdown" when it was not. | Rebuilt bars from the index; 7.5 bps; report text is generated from figures. |
 
 About 170 backtests ran on design data. Rules were committed before every test run
-(`e4c514b`, `c0766bc`, `8abe209`, `d187b6e`, `8c0ba42`, `e1095a4`).
+(`1465989`, `0322eb9`, `7de5220`, `895fe66`, `7b5e80c`, `60343e3`).
